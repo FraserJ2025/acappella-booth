@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A Cappella Booth</title>
+<style>
+  :root { --ink:#0F0B0C; --panel:#1C1314; --gold:#C9A45C; --gold-soft:#A88A52; --parch:#EFE6D2; --mist:#C9BBA6; --crimson:#B3303C; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ink); color:var(--parch); font-family: Georgia, 'Times New Roman', serif; -webkit-text-size-adjust:100%; }
+  header { padding:18px 20px 6px; }
+  h1 { margin:0; font-size:24px; letter-spacing:4px; text-transform:uppercase; color:var(--gold); }
+  header p { margin:6px 0 0; color:var(--mist); font-size:15px; max-width:1100px; }
+  #songs { display:flex; gap:8px; overflow-x:auto; padding:12px 20px; }
+  #songs button { flex:0 0 auto; min-width:64px; padding:8px 12px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  #songs button .n { font-size:20px; font-weight:bold; }
+  #songs button .c { font-size:12px; color:var(--mist); letter-spacing:1px; }
+  #songs button.on { background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  #songs button.on .c { color:#3a2c12; }
+  #songs button.done:not(.on) { border-color:var(--gold); }
+  #now { padding:4px 20px 10px; }
+  #now h2 { margin:0; font-size:26px; color:var(--parch); }
+  #now p { margin:4px 0 0; color:var(--mist); font-size:16px; }
+  .controls { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:flex-end; padding:12px 20px; border-top:1px solid #2c2021; border-bottom:1px solid #2c2021; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:12px; letter-spacing:1px; text-transform:uppercase; color:var(--gold-soft); }
+  label.row { flex-direction:row; align-items:center; gap:8px; text-transform:none; letter-spacing:0; font-size:15px; color:var(--mist); }
+  input[type=text], input[type=number], select, textarea { background:#140e0f; color:var(--parch); border:1px solid #4a3a2a; border-radius:6px; padding:8px 10px; font:inherit; font-size:16px; }
+  input[type=number] { width:86px; }
+  input[type=checkbox] { width:20px; height:20px; }
+  button { background:var(--panel); color:var(--parch); border:1px solid var(--gold-soft); border-radius:6px; padding:10px 16px; font:inherit; font-size:16px; cursor:pointer; touch-action:manipulation; }
+  button:hover:not(:disabled) { border-color:var(--gold); }
+  a.btn { display:inline-block; background:var(--panel); color:var(--parch); border:1px solid var(--gold-soft); border-radius:6px; padding:10px 16px; font-size:16px; text-decoration:none; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.primary { background:var(--gold); color:var(--ink); border-color:var(--gold); font-weight:bold; }
+  #grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; padding:16px 20px; }
+  @media (max-width: 980px) { #grid { grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width: 560px) { #grid { grid-template-columns:1fr; } h1 { font-size:20px; } #now h2 { font-size:22px; } }
+  .cell { background:var(--panel); border:2px solid #3a2c22; border-radius:10px; overflow:hidden; display:flex; flex-direction:column; }
+  .cell.recording { border-color:var(--crimson); box-shadow:0 0 0 3px rgba(179,48,60,.35); }
+  .cell.has-take { border-color:var(--gold-soft); }
+  .stage { position:relative; aspect-ratio:16/9; background:#090607; }
+  .stage video { position:absolute; left:0; top:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:none; }
+  .cell.has-take video.take { display:block; }
+  .cell.recording video.take { display:none; }
+  .cell.recording video.live { display:block; }
+  .stage .empty { position:absolute; left:0; top:0; right:0; bottom:0; display:flex; align-items:center; justify-content:center; color:#6b5a4c; font-size:14px; letter-spacing:2px; text-transform:uppercase; }
+  .cell.has-take .empty, .cell.recording .empty { display:none; }
+  .stage .badge { position:absolute; left:10px; top:10px; background:rgba(15,11,12,.78); border:1px solid var(--gold-soft); border-radius:5px; padding:3px 10px; font-size:13px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
+  .meta { padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .meta .line { display:flex; gap:8px; }
+  .meta input.who { width:104px; }
+  .meta input.role { flex:1; min-width:0; }
+  .meta textarea { width:100%; height:74px; resize:vertical; font-size:15px; line-height:1.3; }
+  .meta .btns { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .meta .tune { display:none; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--mist); }
+  .cell.has-take .tune { display:flex; }
+  .tune span { display:flex; align-items:center; gap:6px; }
+  .tune input[type=range] { width:120px; }
+  #bar { position:sticky; bottom:0; z-index:5; background:#120c0d; border-top:1px solid #3a2c22; padding:12px 20px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; }
+  #status { color:var(--mist); font-size:15px; flex:1 1 220px; }
+  #cue { position:fixed; left:0; right:0; top:0; z-index:20; display:none; background:rgba(60,12,18,.97); border-bottom:2px solid var(--gold); padding:calc(10px + env(safe-area-inset-top)) 20px 12px; align-items:center; gap:20px; }
+  #cue.on { display:flex; }
+  #cue .count { font-size:72px; line-height:1; font-weight:bold; color:var(--gold); min-width:120px; text-align:center; font-variant-numeric:tabular-nums; }
+  #cue .what { flex:1; min-width:0; }
+  #cue .r { font-size:18px; letter-spacing:3px; text-transform:uppercase; color:var(--gold); }
+  #cue .p { font-size:26px; line-height:1.25; margin-top:4px; }
+  #cue .prog { height:8px; background:#2a1a1c; border-radius:4px; margin-top:10px; overflow:hidden; }
+  #cue .prog div { height:100%; width:0%; background:var(--gold); }
+  @media (max-width: 560px) { #cue .count { font-size:52px; min-width:84px; } #cue .p { font-size:19px; } }
+  .sheet { position:fixed; left:0; top:0; right:0; bottom:0; z-index:30; display:none; background:rgba(8,5,6,.92); align-items:center; justify-content:center; padding:20px; }
+  .sheet.on { display:flex; }
+  .card { background:var(--panel); border:2px solid var(--gold); border-radius:12px; padding:28px; max-width:760px; width:100%; max-height:100%; overflow:auto; }
+  .card .r { font-size:18px; letter-spacing:3px; text-transform:uppercase; color:var(--gold); }
+  .card .t { font-size:16px; color:var(--mist); margin-top:6px; }
+  .card .p { font-size:34px; line-height:1.3; margin:18px 0 22px; }
+  .card .tips { color:var(--mist); font-size:15px; margin:0 0 22px; }
+  .card .btns { display:flex; gap:12px; flex-wrap:wrap; }
+  .card button.primary { font-size:20px; padding:14px 26px; }
+  @media (max-width: 560px) { .card .p { font-size:24px; } .card { padding:20px; } }
+  #canvas { width:100%; height:auto; border:1px solid var(--gold-soft); border-radius:8px; background:#000; display:block; }
+  details { padding:0 20px 130px; color:var(--mist); font-size:15px; max-width:1100px; }
+  details li { margin:5px 0; }
+</style>
+</head>
+<body>
+<div id="cue"><div class="count" id="cueCount">4</div><div class="what"><div class="r" id="cueRole"></div><div class="p" id="cuePrompt"></div><div class="prog"><div id="cueBar"></div></div></div></div>
+
+<div class="sheet" id="ready"><div class="card">
+  <div class="r" id="readyRole"></div>
+  <div class="t" id="readySong"></div>
+  <div class="p" id="readyPrompt"></div>
+  <p class="tips" id="readyTips"></p>
+  <div class="btns"><button class="primary" id="readyGo" type="button">Start the count-in</button><button id="readySay" type="button">Read it out</button><button id="readyCancel" type="button">Cancel</button></div>
+</div></div>
+
+<div class="sheet" id="exporting"><div class="card">
+  <div class="r" id="exportTitle">Exporting</div>
+  <p class="tips" id="exportMsg" style="margin:10px 0 14px">Keep this screen open and in front until it finishes.</p>
+  <canvas id="canvas" width="1920" height="1080"></canvas>
+  <div class="btns" id="exportBtns" style="margin-top:16px;display:none">
+    <button class="primary" id="shareBtn" type="button">Save or share the video</button>
+    <a id="dlLink" class="btn">Download the file</a>
+    <button id="exportClose" type="button">Close</button>
+  </div>
+</div></div>
+
+<header>
+  <h1>A Cappella Booth</h1>
+  <p>Pick a song, then record its six boxes one at a time. Each box tells you what to sing first. The boxes you have already recorded play in your headphones while you record the next. Takes are saved on this device as you go.</p>
+</header>
+
+<div id="songs"></div>
+<div id="now"><h2 id="songTitle"></h2><p id="songInfo"></p></div>
+
+<div class="controls">
+  <label>Tempo (BPM)<span style="display:flex;gap:8px"><input type="number" id="bpm" min="40" max="220" value="100"><button id="tap" type="button">Tap</button></span></label>
+  <label>Length (s)<select id="len"><option>8</option><option selected>10</option><option>12</option><option>15</option><option>20</option></select></label>
+  <label>Count-in<select id="countIn"><option>4</option><option>8</option></select></label>
+  <label class="row"><input type="checkbox" id="click" checked> Click while recording</label>
+  <label>Sync offset (ms)<input type="number" id="latency" min="-300" max="600" step="10" value="120"></label>
+  <button id="resetParts" type="button">Reset this song's instructions</button>
+</div>
+
+<div id="grid"></div>
+
+<details>
+  <summary>How to get a good one</summary>
+  <ul>
+    <li><b>Wear wired headphones.</b> Without headphones the click and the other boxes leak into the microphone. Bluetooth earbuds add a delay and lower the sound quality while the microphone is on.</li>
+    <li>Listen to the real song once before you start, and press Tap along with it if the tempo feels wrong. Do not change tempo or length after the first box is recorded.</li>
+    <li>Record the boxes in order: the beat first, the tune last.</li>
+    <li>If one box sounds early or late, drag its Timing slider. If every box is late by the same amount, raise Sync offset and re-record the later boxes.</li>
+    <li>"Build up" brings the boxes in one at a time, tune last, which makes the song harder to guess.</li>
+    <li>Recordings stay on this device and in this browser only. Export each song to get a video file you can drop into a slide.</li>
+  </ul>
+</details>
+
+<div id="bar">
+  <button id="playAll" class="primary" type="button" disabled>Play all</button>
+  <button id="stop" type="button" disabled>Stop</button>
+  <label class="row"><input type="checkbox" id="stagger"> Build up</label>
+  <label class="row"><input type="checkbox" id="labels"> Part names in video</label>
+  <button id="export" type="button" disabled>Export video</button>
+  <span id="status">Pick a song and press Record on box 1.</span>
+</div>
+
+<script>
+'use strict';
+const N = 6;
+const SONGS = /*SONGS*/[
+ {
+  "title": "We Will Rock You",
+  "artist": "Queen",
+  "year": 1977,
+  "bpm": 81,
+  "section": "The stomp-stomp-clap groove with the chorus chant",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Stomps",
+    "prompt": "Two heavy stomps, then leave a gap for the clap: 'BOOM BOOM (gap)', twice per bar, slow and steady. Stomp the floor or thump your chest."
+   },
+   {
+    "who": "Ewan",
+    "role": "Claps",
+    "prompt": "One big clap after each pair of stomps: '(wait, wait) CHA'. Claps land on beats 2 and 4. Nothing else; stay dead in time."
+   },
+   {
+    "who": "Fraser",
+    "role": "Vocal bass",
+    "prompt": "Invented extra: double the stomps in a deep voice, 'doom doom', then silence on the clap. As low and stadium-sized as you can."
+   },
+   {
+    "who": "Ewan",
+    "role": "Crowd",
+    "prompt": "Invented extra: be the stadium. A constant breathy crowd roar, 'haaaah', with a whoop every couple of bars."
+   },
+   {
+    "who": "Fraser",
+    "role": "Air guitar",
+    "prompt": "The guitar waiting to pounce: one long, slowly rising feedback whine, 'neeeeeeow', held through the whole take. Pull the face."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "The chorus chant on 'da', no words: 'da-DAA, da-DAA, DAA DAA', twice. Shouty, like a football terrace."
+   }
+  ]
+ },
+ {
+  "title": "Billie Jean",
+  "artist": "Michael Jackson",
+  "year": 1982,
+  "bpm": 117,
+  "section": "The intro groove into the first verse line",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Drums",
+    "prompt": "Dry, tight beatbox: kick on 1 and 3, snare on 2 and 4. 'Boom, KAH, boom, KAH', dead steady, no fills at all."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass",
+    "prompt": "The prowling bass line: eight even low notes per bar, 'dum dum dum dum dum dum dum dum', stepping up then back down. Loop it."
+   },
+   {
+    "who": "Fraser",
+    "role": "Shaker",
+    "prompt": "Hi-hat and shaker: crisp 'ts ts ts ts', eight to the bar, all the way through. Never louder, never softer."
+   },
+   {
+    "who": "Ewan",
+    "role": "Synth",
+    "prompt": "Short spooky chord stabs on 'dat', two per bar: one on beat 1, one just before beat 3. They step up, up again, then back down."
+   },
+   {
+    "who": "Fraser",
+    "role": "Snaps",
+    "prompt": "Finger snaps on beats 2 and 4, plus the odd high vocal hiccup or squeaky 'hoo!' in the gaps. Do not overdo it."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "Hum the verse tune, no words: short, clipped, nervy phrases with gaps between them. Come in after two bars of groove."
+   }
+  ]
+ },
+ {
+  "title": "Eye of the Tiger",
+  "artist": "Survivor",
+  "year": 1982,
+  "bpm": 109,
+  "section": "The intro riff: chugging guitar and big stabs",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Drums",
+    "prompt": "No steady beat here. Kick and crash together, 'BOOSH', only on the big stabs: one alone, then three groups of three. Silent in between."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass",
+    "prompt": "A low 'BOM' on every stab, same rhythm as the drums: one, then three, three, three. Hold the very last one long."
+   },
+   {
+    "who": "Fraser",
+    "role": "Chug guitar",
+    "prompt": "Muted guitar chug on one low note, non-stop: 'digga-digga-digga-digga', four to every beat. Never stop, never change note."
+   },
+   {
+    "who": "Ewan",
+    "role": "Piano",
+    "prompt": "Double the stabs up high with a bright 'DANG'. One alone, then three quick ones, three times over. Let the last one ring."
+   },
+   {
+    "who": "Fraser",
+    "role": "Power chords",
+    "prompt": "Crunchy guitar stabs on 'JUN', a harmony just below the lead. One, then three quick ones, three times. Punch the air on each."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "The top tune of the stabs on 'da', no words: 'DA. DA-DA-DA. DA-DA-DA. DA-DA-DAAA'. Middle note of each three dips; the last three fall."
+   }
+  ]
+ },
+ {
+  "title": "Seven Nation Army",
+  "artist": "The White Stripes",
+  "year": 2003,
+  "bpm": 124,
+  "section": "The intro riff, building to the loud version",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Kick drum",
+    "prompt": "Just a kick drum thump on every beat: 'boom, boom, boom, boom'. Nothing fancy at all. Be a metronome."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass riff",
+    "prompt": "The famous riff, low: 'DUM, dum-DUM dum dum, DUUM, DUUM'. First note long, last two long and sinking. Loop every two bars."
+   },
+   {
+    "who": "Fraser",
+    "role": "Cymbals",
+    "prompt": "Sit out the first time through the riff. Second time, crash on every beat: 'tssh, tssh, tssh, tssh'."
+   },
+   {
+    "who": "Ewan",
+    "role": "Fuzz guitar",
+    "prompt": "Second time round, snarl the same riff through your nose like a distorted slide guitar: 'nyow, nyow-NYOW nyow nyow, NYOOW, NYOOW'."
+   },
+   {
+    "who": "Fraser",
+    "role": "Crowd",
+    "prompt": "Invented extra: be a festival crowd. A low rumbling cheer throughout, and shout 'HEY!' on the first beat of every riff."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "Sing the riff up high on 'oh', no words, like a football crowd: 'OH, oh-OH oh oh, OHH, OHH'. Loud and proud."
+   }
+  ]
+ },
+ {
+  "title": "The Final Countdown",
+  "artist": "Europe",
+  "year": 1986,
+  "bpm": 118,
+  "section": "The big synth fanfare with the full band",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Drums",
+    "prompt": "Huge echoey 80s drums: kick on 1 and 3, cannon snare on 2 and 4. 'Boom, KSSH, boom, KSSH'. Steady and a bit pompous."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass",
+    "prompt": "Pumping low eighth notes, 'dun dun dun dun dun dun dun dun', one pitch per bar, changing every bar. Four bars, then loop."
+   },
+   {
+    "who": "Fraser",
+    "role": "Guitar",
+    "prompt": "Power chords: one long growly 'jeeeoww' per bar, changing note with the bass. Four chords, then round again."
+   },
+   {
+    "who": "Ewan",
+    "role": "Synth pad",
+    "prompt": "A held choir-like 'aaah', one chord per bar, floating above the guitar. Breathe only at the bar lines."
+   },
+   {
+    "who": "Fraser",
+    "role": "Harmony",
+    "prompt": "Shadow the fanfare a little lower on 'ba': 'biddle-BAA BAA', then 'biddle-ba-ba-BAA'. Match the lead's rhythm exactly."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "The synth fanfare on 'da', no words: 'diddle-DAA DAA', then 'diddle-da-da-DAA'. Bright, brassy and very pleased with itself."
+   }
+  ]
+ },
+ {
+  "title": "Take On Me",
+  "artist": "a-ha",
+  "year": 1985,
+  "bpm": 169,
+  "section": "The intro synth riff",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Drums",
+    "prompt": "Fast drum machine: kick on 1 and 3, snare on 2 and 4, 'boom KAH boom KAH'. Quick, stiff and robot-tight."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass",
+    "prompt": "Bouncy synth bass on 'bom': quick galloping notes, changing pitch each bar. Four bars, then loop. Light and springy."
+   },
+   {
+    "who": "Fraser",
+    "role": "Hi-hat",
+    "prompt": "Hi-hat: fast, even 'ts-ts-ts-ts', two per beat, non-stop. Tiny and crisp, like a sewing machine."
+   },
+   {
+    "who": "Ewan",
+    "role": "Guitar",
+    "prompt": "Brisk strummed guitar: 'chicka-chicka-chicka-chicka', one chord per bar, four chords going round. Scrub the air as you go."
+   },
+   {
+    "who": "Fraser",
+    "role": "Synth pad",
+    "prompt": "A smooth held 'oooh', one long note per bar, following the chords. Soft and glassy underneath everything."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "The bouncy synth riff on 'doo', no words: fast and staccato, hopping up and down the scale. Do not sing the verse or chorus."
+   }
+  ]
+ },
+ {
+  "title": "Livin' on a Prayer",
+  "artist": "Bon Jovi",
+  "year": 1986,
+  "bpm": 123,
+  "section": "The talk-box groove under the first verse",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Drums",
+    "prompt": "Big arena drums: kick on 1 and 3, gunshot snare on 2 and 4. 'Boom, BAP, boom, BAP', with a steady hi-hat hiss if you can."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass",
+    "prompt": "The driving bass riff: steady low eighth notes on one note, 'dum dum dum dum dum dum', with a quick little kick up at the end of the bar."
+   },
+   {
+    "who": "Fraser",
+    "role": "Synth",
+    "prompt": "One long, shimmering held chord on 'aaah', like a church organ in fog. Hold it for the whole take, swelling slowly."
+   },
+   {
+    "who": "Ewan",
+    "role": "Guitar",
+    "prompt": "Muted guitar chugging along with the bass: tight 'jugga jugga jugga jugga' on one low note. Quiet and tense."
+   },
+   {
+    "who": "Fraser",
+    "role": "Talk box",
+    "prompt": "The talking guitar: a wah-like 'woh-woh, wuh-woh-woh', mouth opening and closing wide. Repeat it over and over above the bass."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "Hum the verse tune, no words: low, even, storytelling phrases that hover around one note. No big high bit; that comes later."
+   }
+  ]
+ },
+ {
+  "title": "Sandstorm",
+  "artist": "Darude",
+  "year": 1999,
+  "bpm": 136,
+  "section": "The main synth riff after the build-up",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Kick",
+    "prompt": "Four-on-the-floor kick: 'boom boom boom boom', one on every beat, relentless. Do not speed up, however excited you get."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass",
+    "prompt": "Off-beat bass: a short low 'dup' between every kick, so it goes (boom) DUP (boom) DUP. Same note throughout."
+   },
+   {
+    "who": "Fraser",
+    "role": "Hi-hat",
+    "prompt": "Open hi-hat on the off-beats: a 'tss' between each beat, 'n-TSS n-TSS n-TSS n-TSS'. Bright and hissy."
+   },
+   {
+    "who": "Ewan",
+    "role": "Claps",
+    "prompt": "Clap on beats 2 and 4, every bar. Add a quick snare roll, 'trrrrr', leading into every fourth bar."
+   },
+   {
+    "who": "Fraser",
+    "role": "Sound FX",
+    "prompt": "Rave effects: a long rising whoosh, 'fffshhhOOO', over four bars, then start again. Wave your arms as it builds."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "The stuttering synth on 'du', no words: rapid-fire 'du-du-du-du-duu' on one note, jumping up for one burst, then back down."
+   }
+  ]
+ },
+ {
+  "title": "Dancing Queen",
+  "artist": "ABBA",
+  "year": 1976,
+  "bpm": 100,
+  "section": "The piano slide into the first chorus line",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Drums",
+    "prompt": "Relaxed disco beat: kick on 1 and 3, snare on 2 and 4, a soft 'boom-tss KAH-tss'. Unhurried, with a gentle sway."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass",
+    "prompt": "Warm, bouncy bass on 'doom': a long note on beat 1, then a few skipping notes leading into the next bar. Keep it smooth."
+   },
+   {
+    "who": "Fraser",
+    "role": "Piano",
+    "prompt": "Start with one big swooping slide down the keys, 'brrrriiiing', then chunky pounding chords on 'dang' in every bar."
+   },
+   {
+    "who": "Ewan",
+    "role": "Strings",
+    "prompt": "High, sweet strings on 'eeee': long notes that swell and climb slowly. Start after the slide and soar over the top."
+   },
+   {
+    "who": "Fraser",
+    "role": "Backing",
+    "prompt": "Wordless harmony on 'aaah', smooth and choir-like, following the chords. Start after the piano slide."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "After the slide, sing the opening chorus tune on 'la', no words. Smooth, dreamy and a bit swoony, not shouty."
+   }
+  ]
+ },
+ {
+  "title": "All I Want for Christmas Is You",
+  "artist": "Mariah Carey",
+  "year": 1994,
+  "bpm": 150,
+  "section": "The first up-tempo verse after the slow intro",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Drums",
+    "prompt": "Bouncy shuffle beat: kick on 1 and 3, snare on 2 and 4, with a skipping feel. 'Boom-ba KAH, boom-ba KAH'. Fast and jolly."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass",
+    "prompt": "Bouncy bass on 'bom', skipping along and walking up and down through the chords. Keep it light on its feet."
+   },
+   {
+    "who": "Fraser",
+    "role": "Sleigh bells",
+    "prompt": "Sleigh bells: 'ching ching ching ching' on every beat, non-stop. Shake your keys if you have no bells to hand."
+   },
+   {
+    "who": "Ewan",
+    "role": "Piano",
+    "prompt": "Hammered high piano chords: fast repeated 'dang-dang-dang, dang-dang-dang', three to every beat. Change chord with the bass."
+   },
+   {
+    "who": "Fraser",
+    "role": "Backing",
+    "prompt": "Girl-group backing vocals: bright 'ooh' and 'aah' harmonies under the tune, with a little answering 'ooh-ooh' in the gaps."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "Hum or 'da' the verse tune, no words: quick, skipping phrases that climb higher each line. One diva wobble at the end."
+   }
+  ]
+ },
+ {
+  "title": "Last Christmas",
+  "artist": "Wham!",
+  "year": 1984,
+  "bpm": 107,
+  "section": "The synth intro into the first chorus line",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Drums",
+    "prompt": "Soft 80s drum machine: kick on 1 and 3, snappy snare on 2 and 4. 'Boom, tak, boom, tak'. Gentle, no fills."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass",
+    "prompt": "Bouncy synth bass on 'bom': a pulsing, skipping note that changes every two bars. Four chords, then round again."
+   },
+   {
+    "who": "Fraser",
+    "role": "Sleigh bells",
+    "prompt": "Sleigh bells: 'ching ching ching ching', two per beat, all the way through. Shake your keys if you have them."
+   },
+   {
+    "who": "Ewan",
+    "role": "Synth chords",
+    "prompt": "Warm, glassy chords on 'aaah': one long chord every two bars. Hold each one and melt into the next."
+   },
+   {
+    "who": "Fraser",
+    "role": "Synth hook",
+    "prompt": "The twinkly answer line on 'ding': a short falling phrase in the gaps between the tune. High and sparkly."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "Hum the chorus tune, no words: breathy, wistful and a bit heartbroken. Gaze off to one side."
+   }
+  ]
+ },
+ {
+  "title": "Merry Xmas Everybody",
+  "artist": "Slade",
+  "year": 1973,
+  "bpm": 130,
+  "section": "The big shouty chorus",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Drums",
+    "prompt": "Stomping glam shuffle: kick on 1 and 3, big snare on 2 and 4, with a swing. 'Boom-ba BAP, boom-ba BAP'."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass",
+    "prompt": "Plodding bass on 'dum', walking down through the chords with the same swing. Heavy boots, not ballet shoes."
+   },
+   {
+    "who": "Fraser",
+    "role": "Organ",
+    "prompt": "A wheezy held chord on 'eeeeh', changing with the bass. Like a tired church harmonium."
+   },
+   {
+    "who": "Ewan",
+    "role": "Guitar",
+    "prompt": "Crunchy guitar chords on 'jang', one on every beat with a swing. Loud, scruffy and proud of it."
+   },
+   {
+    "who": "Fraser",
+    "role": "Gang vocals",
+    "prompt": "Pub-choir backing: big 'ooooh' harmonies under the tune, slightly out of tune on purpose. Arm round an imaginary mate."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "The chorus tune on 'la', no words, in a gravelly shout. Finish on one enormous held scream of a note."
+   }
+  ]
+ },
+ {
+  "title": "Rockin' Around the Christmas Tree",
+  "artist": "Brenda Lee",
+  "year": 1958,
+  "bpm": 142,
+  "section": "The guitar intro into the first verse",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Drums",
+    "prompt": "Swing beat with brushes: 'tss, t-tss, t-tss' on the cymbal, soft snare on 2 and 4. Light and bouncy."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass",
+    "prompt": "Walking double bass on 'doom': one note on every beat, strolling up and down. Never stops."
+   },
+   {
+    "who": "Fraser",
+    "role": "Guitar",
+    "prompt": "Twangy guitar: start with the little tumbling lick on 'dow', then short chords on the off-beats, 'chk, chk'."
+   },
+   {
+    "who": "Ewan",
+    "role": "Sax",
+    "prompt": "Honking sax on 'bwaap': short cheeky fills in the gap at the end of each line, then get out of the way."
+   },
+   {
+    "who": "Fraser",
+    "role": "Backing",
+    "prompt": "Backing singers: a smooth 'ooooh' under each line and a little 'bop bop' in the gaps."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "Hum or 'da' the verse tune, no words: swinging and cheerful, with a little growl on the high notes."
+   }
+  ]
+ },
+ {
+  "title": "Wonderful Christmastime",
+  "artist": "Paul McCartney",
+  "year": 1979,
+  "bpm": 95,
+  "section": "The boingy synth intro into the first line",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Drums",
+    "prompt": "Hardly any drums: a soft kick on every beat, 'pum, pum, pum, pum'. Small and polite."
+   },
+   {
+    "who": "Ewan",
+    "role": "Sleigh bells",
+    "prompt": "Sleigh bells on every beat: 'ching, ching, ching, ching'. Steady all the way through."
+   },
+   {
+    "who": "Fraser",
+    "role": "Echo synth",
+    "prompt": "The boingy echoing synth chords: 'bwow-ow-ow, bwow-ow-ow', two per bar, with a wobbly echo. This is the whole song, so commit."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass synth",
+    "prompt": "Low synth bass on 'boh': one note under each synth chord, changing with the chords."
+   },
+   {
+    "who": "Fraser",
+    "role": "Choir",
+    "prompt": "A children's choir doing bells: high, sweet 'bing bong, bing bong', four to the bar, like a doorbell stuck on."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "Hum the verse tune, no words: simple and sing-song, almost a nursery rhyme. Look very content."
+   }
+  ]
+ }
+]/*END*/;
+const GENERIC = [
+  { who: 'Fraser', role: 'Drums',   prompt: 'Beatbox: “boots and cats”. Kick on 1 and 3, snare on 2 and 4.' },
+  { who: 'Ewan',   role: 'Bass',    prompt: 'Low “dum, dum, dum”. One note per beat, the lowest you can hold.' },
+  { who: 'Fraser', role: 'Chords',  prompt: 'Long “oooh” or “aaah”. Hold each note for a whole bar.' },
+  { who: 'Ewan',   role: 'Riff',    prompt: 'The guitar or synth line: “da-da-da” or “chk-a chk-a”.' },
+  { who: 'Fraser', role: 'Backing', prompt: 'Echo the end of each line, or the famous backing hook.' },
+  { who: 'Ewan',   role: 'Lead',    prompt: 'The tune. Hum it or sing “la la la” so the song stays hard to guess.' },
+];
+if (!SONGS.length) for (let k = 1; k <= 10; k++) SONGS.push({ title: 'Song ' + k, artist: '', year: '', bpm: 100, section: 'Your choice of 10 seconds', parts: GENERIC });
+
+const $ = id => document.getElementById(id);
+const state = { song: 0, takes: Array(N).fill(null), counts: SONGS.map(() => 0), stream: null, ac: null, master: null, clickBus: null,
+  busy: false, cancel: false, live: [], timers: [], raf: 0, db: null, dbOk: true, lastFile: null };
+const cells = [];
+window.__booth = state;
+
+/* ---------- saved settings (text and numbers only; recordings live in IndexedDB) ---------- */
+const LS = 'acappella-booth-v2';
+const store = (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })();
+store.songs = store.songs || {};
+function persist() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) {} }
+function songStore(si) { return store.songs[si] || (store.songs[si] = {}); }
+function partOf(si, i) { const s = songStore(si); return (s.parts && s.parts[i]) || SONGS[si].parts[i] || GENERIC[i]; }
+const cfg = {
+  get bpm() { return Math.min(220, Math.max(40, Number($('bpm').value) || 100)); },
+  get len() { return Number($('len').value) || 10; },
+  get countIn() { return Number($('countIn').value) || 4; },
+  get latency() { return (Number($('latency').value) || 0) / 1000; },
+};
+function status(msg) { $('status').textContent = msg; }
+
+/* ---------- recordings database ---------- */
+function openDb() {
+  if (!state.db) state.db = new Promise((resolve, reject) => {
+    const rq = indexedDB.open('acappella-booth', 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('takes');
+    rq.onsuccess = () => resolve(rq.result); rq.onerror = () => reject(rq.error);
+  });
+  return state.db;
+}
+async function dbRun(mode, fn) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('takes', mode); const rq = fn(tx.objectStore('takes'));
+    tx.oncomplete = () => resolve(rq ? rq.result : undefined); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
+  });
+}
+const key = (si, i) => si + ':' + i;
+async function dbPut(si, i, take) {
+  try { await dbRun('readwrite', s => s.put({ blob: take.blob, offset: take.offset, nudge: take.nudge, gain: take.gain }, key(si, i))); }
+  catch (e) { state.dbOk = false; status('This take could not be saved to the device, so export this song before you leave the page.'); }
+}
+async function dbDel(si, i) { try { await dbRun('readwrite', s => s.delete(key(si, i))); } catch (e) {} }
+async function dbGet(si, i) { try { return await dbRun('readonly', s => s.get(key(si, i))); } catch (e) { return null; } }
+async function dbCounts() {
+  try { const keys = await dbRun('readonly', s => s.getAllKeys()); state.counts = SONGS.map(() => 0); keys.forEach(k => { const si = Number(String(k).split(':')[0]); if (state.counts[si] != null) state.counts[si]++; }); }
+  catch (e) { state.dbOk = false; }
+}
+
+/* ---------- build the page ---------- */
+SONGS.forEach((s, si) => {
+  const b = document.createElement('button'); b.type = 'button';
+  b.innerHTML = `<span class="n">${si + 1}</span><span class="c"></span>`;
+  b.addEventListener('click', () => selectSong(si));
+  $('songs').appendChild(b);
+});
+for (let i = 0; i < N; i++) {
+  const el = document.createElement('div');
+  el.className = 'cell';
+  el.innerHTML = `
+    <div class="stage">
+      <video class="take" playsinline webkit-playsinline muted preload="auto"></video>
+      <video class="live" playsinline webkit-playsinline muted></video>
+      <div class="empty">Box ${i + 1} · empty</div>
+      <div class="badge"></div>
+    </div>
+    <div class="meta">
+      <div class="line"><input type="text" class="who" aria-label="Who sings box ${i + 1}"><input type="text" class="role" aria-label="Part name for box ${i + 1}"></div>
+      <textarea class="prompt" aria-label="What to sing in box ${i + 1}"></textarea>
+      <div class="btns"><button type="button" class="rec">Record</button><button type="button" class="solo" disabled>Play</button><button type="button" class="del" disabled>Delete</button></div>
+      <div class="tune">
+        <span>Timing <input type="range" class="nudge" min="-300" max="300" step="5" value="0"><output>0 ms</output></span>
+        <span>Volume <input type="range" class="gain" min="0" max="150" step="5" value="100"></span>
+      </div>
+    </div>`;
+  $('grid').appendChild(el);
+  const c = { el, take: el.querySelector('video.take'), live: el.querySelector('video.live'), badge: el.querySelector('.badge'),
+    who: el.querySelector('.who'), role: el.querySelector('.role'), prompt: el.querySelector('.prompt'),
+    rec: el.querySelector('.rec'), solo: el.querySelector('.solo'), del: el.querySelector('.del'),
+    nudge: el.querySelector('.nudge'), nudgeOut: el.querySelector('output'), gain: el.querySelector('.gain') };
+  c.setBadge = () => { c.badge.textContent = `${i + 1} · ${c.role.value || 'Part'} · ${c.who.value}`; };
+  [c.who, c.role, c.prompt].forEach(inp => inp.addEventListener('input', () => {
+    c.setBadge();
+    songStore(state.song).parts = cells.map(x => ({ who: x.who.value, role: x.role.value, prompt: x.prompt.value })); persist();
+  }));
+  c.rec.addEventListener('click', () => askReady(i));
+  c.solo.addEventListener('click', () => play([i]));
+  c.del.addEventListener('click', async () => { if (!confirm(`Delete the recording in box ${i + 1}?`)) return; removeTake(i); await dbDel(state.song, i); await dbCounts(); refresh(); });
+  c.nudge.addEventListener('input', () => { if (state.takes[i]) state.takes[i].nudge = Number(c.nudge.value) / 1000; c.nudgeOut.textContent = c.nudge.value + ' ms'; });
+  c.gain.addEventListener('input', () => { if (state.takes[i]) state.takes[i].gain = Number(c.gain.value) / 100; });
+  [c.nudge, c.gain].forEach(r => r.addEventListener('change', () => { if (state.takes[i]) dbPut(state.song, i, state.takes[i]); }));
+  cells.push(c);
+}
+if (store.latency != null) $('latency').value = store.latency;
+if (store.countIn != null) $('countIn').value = store.countIn;
+$('latency').addEventListener('change', () => { store.latency = $('latency').value; persist(); });
+$('countIn').addEventListener('change', () => { store.countIn = $('countIn').value; persist(); });
+$('bpm').addEventListener('change', () => { songStore(state.song).bpm = cfg.bpm; persist(); });
+$('len').addEventListener('change', () => { songStore(state.song).len = cfg.len; persist(); });
+$('resetParts').addEventListener('click', () => { if (!confirm('Put back the original singing instructions for this song?')) return; delete songStore(state.song).parts; persist(); fillParts(); });
+
+let taps = [];
+$('tap').addEventListener('click', () => {
+  const now = performance.now();
+  if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+  taps.push(now); if (taps.length > 8) taps.shift();
+  if (taps.length >= 3) {
+    const gaps = taps.slice(1).map((t, k) => t - taps[k]);
+    $('bpm').value = Math.round(60000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length));
+    songStore(state.song).bpm = cfg.bpm; persist();
+  }
+});
+
+function fillParts() {
+  cells.forEach((c, i) => { const p = partOf(state.song, i); c.who.value = p.who; c.role.value = p.role; c.prompt.value = p.prompt; c.setBadge(); });
+}
+async function selectSong(si) {
+  if (state.busy) return;
+  state.busy = true; refresh();
+  try {
+    stopAll();
+    for (let i = 0; i < N; i++) removeTake(i);
+    state.song = si; store.last = si; persist();
+    const s = SONGS[si], ss = songStore(si);
+    $('songTitle').textContent = `${si + 1}. ${s.title}${s.artist ? ' · ' + s.artist : ''}`;
+    $('songInfo').textContent = [s.section, s.year ? 'Released ' + s.year : ''].filter(Boolean).join(' · ');
+    $('bpm').value = ss.bpm || s.bpm || 100; $('len').value = ss.len || 10;
+    fillParts();
+    status('Loading saved takes…');
+    for (let i = 0; i < N; i++) {
+      const rec = await dbGet(si, i);
+      if (!rec || !rec.blob) continue;
+      const take = { blob: rec.blob, url: URL.createObjectURL(rec.blob), offset: rec.offset, nudge: rec.nudge || 0, gain: rec.gain == null ? 1 : rec.gain, buffer: null };
+      state.takes[i] = take;
+      cells[i].nudge.value = Math.round(take.nudge * 1000); cells[i].nudgeOut.textContent = cells[i].nudge.value + ' ms'; cells[i].gain.value = Math.round(take.gain * 100);
+      await loadTake(i);
+    }
+    await dbCounts();
+    status(recorded().length ? 'Saved takes loaded.' : 'Press Record on box 1 to start this song.');
+  } finally { state.busy = false; refresh(); }
+}
+
+/* ---------- audio plumbing ---------- */
+function audio() {
+  if (!state.ac) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    state.ac = new AC();
+    state.master = state.ac.createGain(); state.master.connect(state.ac.destination);
+    state.clickBus = state.ac.createGain(); state.clickBus.gain.value = 0.5; state.clickBus.connect(state.ac.destination);
+  }
+  if (state.ac.state !== 'running') state.ac.resume();
+  return state.ac;
+}
+function decode(ac, arrayBuffer) {
+  return new Promise((resolve, reject) => { const p = ac.decodeAudioData(arrayBuffer, resolve, reject); if (p && p.then) p.then(resolve, reject); });
+}
+async function ensureBuffers() {
+  const ac = audio();
+  for (let i = 0; i < N; i++) {
+    const t = state.takes[i];
+    if (t && !t.buffer && !t.noAudio) { try { t.buffer = await decode(ac, await t.blob.arrayBuffer()); } catch (e) { t.noAudio = true; } }
+  }
+}
+async function getStream() {
+  if (state.stream && state.stream.active) return state.stream;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('this browser cannot use the camera on this page. Open it in Chrome or Safari over https.');
+  state.stream = await navigator.mediaDevices.getUserMedia({
+    video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  });
+  return state.stream;
+}
+function pickMime(list) { return list.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || ''; }
+function click(at, accent) {
+  const ac = state.ac, o = ac.createOscillator(), g = ac.createGain();
+  o.frequency.value = accent ? 1320 : 880;
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(1, at + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.07);
+  o.connect(g); g.connect(state.clickBus); o.start(at); o.stop(at + 0.09);
+  state.live.push(o);
+}
+function until(t) {
+  return new Promise(resolve => {
+    const tick = () => { if (!state.ac || state.ac.currentTime >= t || state.cancel) resolve(); else state.timers.push(setTimeout(tick, 25)); };
+    tick();
+  });
+}
+function offsetOf(take) { return take.offset + cfg.latency + take.nudge; }
+
+/* Start every chosen take so its downbeat lands on `start`. Returns each box's entry time for the build-up. */
+function startTakes(indices, start, dur, stagger) {
+  const ac = state.ac, entries = {};
+  const step = stagger && indices.length > 1 ? (dur * 0.6) / (indices.length - 1) : 0;
+  indices.forEach((i, k) => {
+    const take = state.takes[i], c = cells[i], entry = k * step, off = offsetOf(take);
+    entries[i] = entry;
+    if (take.buffer) {
+      const src = ac.createBufferSource(), g = ac.createGain();
+      src.buffer = take.buffer;
+      g.gain.setValueAtTime(entry > 0 ? 0 : take.gain, start);
+      if (entry > 0) g.gain.setValueAtTime(take.gain, start + entry);
+      src.connect(g); g.connect(state.master);
+      if (off >= 0) src.start(start, off); else src.start(start - off, 0);
+      src.stop(start + dur);
+      state.live.push(src);
+      c.take.muted = true;
+    } else { c.take.muted = false; c.take.volume = Math.min(1, take.gain); }
+    c.take.pause();
+    try { c.take.currentTime = Math.max(0, off); } catch (e) {}
+    state.timers.push(setTimeout(() => { const p = c.take.play(); if (p && p.catch) p.catch(() => {}); }, Math.max(0, (start - ac.currentTime) * 1000)));
+  });
+  return entries;
+}
+function stopAll() {
+  state.timers.forEach(clearTimeout); state.timers = [];
+  state.live.forEach(n => { try { n.stop(); } catch (e) {} }); state.live = [];
+  cancelAnimationFrame(state.raf);
+  cells.forEach((c, i) => { c.take.pause(); if (state.takes[i]) { try { c.take.currentTime = Math.max(0, offsetOf(state.takes[i])); } catch (e) {} } });
+  $('cue').classList.remove('on');
+}
+
+/* ---------- takes ---------- */
+function removeTake(i) {
+  const t = state.takes[i];
+  if (t) { URL.revokeObjectURL(t.url); cells[i].take.removeAttribute('src'); cells[i].take.load(); }
+  state.takes[i] = null;
+}
+function once(target, name, ms) {
+  return new Promise(resolve => { let t; const done = () => { target.removeEventListener(name, done); clearTimeout(t); resolve(); }; target.addEventListener(name, done); t = setTimeout(done, ms); });
+}
+async function loadTake(i) {
+  const v = cells[i].take, take = state.takes[i];
+  v.muted = true; v.src = take.url; v.load();
+  if (v.readyState < 1) await once(v, 'loadedmetadata', 3000);
+  if (!isFinite(v.duration)) { v.currentTime = 1e7; await once(v, 'seeked', 2500); }   // fresh recordings carry no length: scan once so seeking works
+  v.currentTime = Math.max(0, offsetOf(take)); await once(v, 'seeked', 1500);
+}
+function recorded() { return state.takes.map((t, i) => t ? i : -1).filter(i => i >= 0); }
+function refresh() {
+  const have = recorded().length > 0;
+  cells.forEach((c, i) => {
+    const t = state.takes[i];
+    c.el.classList.toggle('has-take', !!t);
+    c.rec.textContent = t ? 'Re-record' : 'Record';
+    c.rec.disabled = state.busy; c.solo.disabled = state.busy || !t; c.del.disabled = state.busy || !t;
+    if (!t) { c.nudge.value = 0; c.nudgeOut.textContent = '0 ms'; c.gain.value = 100; }
+  });
+  [...$('songs').children].forEach((b, si) => {
+    b.classList.toggle('on', si === state.song); b.classList.toggle('done', state.counts[si] >= N); b.disabled = state.busy;
+    b.querySelector('.c').textContent = state.counts[si] + '/' + N;
+    b.setAttribute('aria-label', `Song ${si + 1}: ${SONGS[si].title}, ${state.counts[si]} of ${N} boxes recorded`);
+  });
+  $('playAll').disabled = state.busy || !have; $('export').disabled = state.busy || !have; $('stop').disabled = !state.busy;
+  ['bpm', 'len', 'countIn', 'tap', 'resetParts'].forEach(k => { $(k).disabled = state.busy; });
+}
+
+/* ---------- the "what to sing" card ---------- */
+let readyBox = -1;
+function askReady(i) {
+  if (state.busy) return;
+  const c = cells[i], s = SONGS[state.song];
+  readyBox = i;
+  $('readyRole').textContent = `Box ${i + 1} · ${c.who.value} · ${c.role.value}`;
+  $('readySong').textContent = `${s.title}${s.artist ? ' · ' + s.artist : ''}${s.section ? ' · ' + s.section : ''}`;
+  $('readyPrompt').textContent = c.prompt.value;
+  const others = recorded().filter(k => k !== i).length;
+  $('readyTips').textContent = `Headphones on. You get a ${cfg.countIn}-beat count-in, then ${cfg.len} seconds at ${cfg.bpm} BPM. ` + (others ? `You will hear the ${others} box${others > 1 ? 'es' : ''} already recorded.` : 'This is the first box, so you will only hear the click.');
+  $('readySay').style.display = 'speechSynthesis' in window ? '' : 'none';
+  $('ready').classList.add('on');
+}
+function closeReady() { $('ready').classList.remove('on'); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+$('readyCancel').addEventListener('click', closeReady);
+$('readySay').addEventListener('click', () => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(`${cells[readyBox].who.value}. ${cells[readyBox].role.value}. ${cells[readyBox].prompt.value}`); u.rate = 0.95; speechSynthesis.speak(u); });
+$('readyGo').addEventListener('click', () => { audio(); closeReady(); record(readyBox); });
+
+/* ---------- record one box ---------- */
+async function record(i) {
+  if (state.busy) return;
+  state.busy = true; state.cancel = false; refresh();
+  const c = cells[i], si = state.song;
+  let rec = null;
+  try {
+    const ac = audio();
+    status('Starting the camera…');
+    const stream = await getStream();
+    await ensureBuffers();
+    c.live.srcObject = stream; c.el.classList.add('recording');
+    const lp = c.live.play(); if (lp && lp.catch) lp.catch(() => {});
+    c.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const mime = pickMime(['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']);
+    rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 1800000 } : { videoBitsPerSecond: 1800000 });
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const started = new Promise(r => { rec.onstart = () => r(ac.currentTime); });
+    const stopped = new Promise(r => { rec.onstop = r; });
+    rec.start();
+    const recStart = await started;
+
+    const beat = 60 / cfg.bpm, count = cfg.countIn, dur = cfg.len;
+    const t0 = ac.currentTime + 0.35, down = t0 + count * beat;
+    for (let b = 0; b < count; b++) click(t0 + b * beat, b % 4 === 0);
+    if ($('click').checked) for (let b = 0; b * beat < dur; b++) click(down + b * beat, b % 4 === 0);
+    startTakes(recorded().filter(k => k !== i), down, dur, false);
+
+    $('cueRole').textContent = `${c.who.value} · ${c.role.value}`;
+    $('cuePrompt').textContent = c.prompt.value;
+    $('cue').classList.add('on');
+    const draw = () => {
+      const now = ac.currentTime;
+      if (now < down) { $('cueCount').textContent = Math.max(1, Math.ceil((down - now) / beat)); $('cueBar').style.width = '0%'; }
+      else { $('cueCount').textContent = Math.max(0, Math.ceil(dur - (now - down))) + 's'; $('cueBar').style.width = Math.min(100, ((now - down) / dur) * 100) + '%'; }
+      state.raf = requestAnimationFrame(draw);
+    };
+    draw();
+    status(`Recording box ${i + 1}: ${c.role.value}.`);
+    await until(down + dur + 0.3);
+    rec.stop(); await stopped;
+    const cancelled = state.cancel;
+    stopAll();
+    if (cancelled) { status('Recording cancelled.'); return; }
+
+    const blob = new Blob(chunks, { type: (rec.mimeType || mime || 'video/webm').split(';')[0] });
+    const take = { blob, url: URL.createObjectURL(blob), offset: down - recStart, nudge: 0, gain: 1, buffer: null };
+    try { take.buffer = await decode(ac, await blob.arrayBuffer()); } catch (e) { take.noAudio = true; }
+    removeTake(i);
+    state.takes[i] = take;
+    c.nudge.value = 0; c.nudgeOut.textContent = '0 ms'; c.gain.value = 100;
+    await loadTake(i);
+    await dbPut(si, i, take); await dbCounts();
+    if (state.dbOk) status(take.buffer ? `Box ${i + 1} saved. Press Play all to hear the group, or record the next box.` : `Box ${i + 1} saved, but its sound could not be read back, so it will be silent in the export. Try Chrome.`);
+  } catch (err) {
+    if (rec && rec.state !== 'inactive') { try { rec.stop(); } catch (e) {} }
+    stopAll();
+    status(err && (err.name === 'NotAllowedError' || err.name === 'SecurityError') ? 'The camera or microphone was blocked. Allow both for this page, then press Record again.' : 'Could not record: ' + (err && err.message ? err.message : err));
+  } finally {
+    c.el.classList.remove('recording'); c.live.srcObject = null;
+    state.busy = false; refresh();
+  }
+}
+
+/* ---------- play ---------- */
+async function play(indices) {
+  if (state.busy || !indices.length) return;
+  state.busy = true; state.cancel = false; refresh();
+  try {
+    const ac = audio(); await ensureBuffers();
+    const dur = cfg.len, start = ac.currentTime + 0.25;
+    startTakes(indices, start, dur, indices.length > 1 && $('stagger').checked);
+    status('Playing…');
+    await until(start + dur + 0.1);
+    status('Ready.');
+  } finally { stopAll(); state.busy = false; refresh(); }
+}
+
+/* ---------- export the grid as one video ---------- */
+function layout(n) { return n <= 1 ? [1, 1] : n === 2 ? [2, 1] : n === 3 ? [3, 1] : n === 4 ? [2, 2] : [3, 2]; }
+function drawGrid(g, indices, entries, t, showLabels) {
+  const W = 1920, H = 1080, [cols, rows] = layout(indices.length), cw = W / cols, ch = H / rows;
+  g.fillStyle = '#0A0708'; g.fillRect(0, 0, W, H);
+  indices.forEach((i, k) => {
+    const x = (k % cols) * cw, y = Math.floor(k / cols) * ch, v = cells[i].take;
+    if (t >= entries[i] && v.videoWidth) {
+      const scale = Math.max(cw / v.videoWidth, ch / v.videoHeight), sw = cw / scale, sh = ch / scale;
+      g.save(); g.beginPath(); g.rect(x, y, cw, ch); g.clip();
+      g.translate(x + cw, y); g.scale(-1, 1);
+      g.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, cw, ch);
+      g.restore();
+      if (showLabels) {
+        g.fillStyle = 'rgba(15,11,12,0.78)'; g.fillRect(x + 24, y + ch - 84, 360, 60);
+        g.fillStyle = '#C9A45C'; g.font = 'bold 34px Georgia, serif'; g.textBaseline = 'middle';
+        g.fillText(cells[i].role.value.toUpperCase(), x + 44, y + ch - 53, 320);
+      }
+    }
+    g.strokeStyle = '#C9A45C'; g.lineWidth = 6; g.strokeRect(x + 3, y + 3, cw - 6, ch - 6);
+  });
+}
+async function exportVideo() {
+  const indices = recorded();
+  if (state.busy || !indices.length) return;
+  state.busy = true; state.cancel = false; refresh();
+  let dest = null;
+  $('exportTitle').textContent = `Exporting song ${state.song + 1}`;
+  $('exportMsg').textContent = 'Keep this screen open and in front until it finishes.';
+  $('exportBtns').style.display = 'none'; $('exporting').classList.add('on');
+  try {
+    const ac = audio(); await ensureBuffers();
+    const canvas = $('canvas'), g = canvas.getContext('2d');
+    if (!canvas.captureStream) throw new Error('this browser cannot export video. Use Chrome, or Safari 15 or newer.');
+    const mime = pickMime(['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']);
+    if (!mime) throw new Error('this browser cannot export video. Use Chrome, or Safari 15 or newer.');
+    dest = ac.createMediaStreamDestination(); state.master.connect(dest);
+    const dur = cfg.len, labels = $('labels').checked;
+    drawGrid(g, indices, {}, -1, labels);
+    const mixed = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    const rec = new MediaRecorder(mixed, { mimeType: mime, videoBitsPerSecond: 8000000 });
+    const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(r => { rec.onstop = r; });
+    const start = ac.currentTime + 0.6;
+    const entries = startTakes(indices, start, dur, $('stagger').checked);
+    const loop = () => { drawGrid(g, indices, entries, ac.currentTime - start, labels); state.raf = requestAnimationFrame(loop); };
+    loop();
+    status('Exporting…');
+    await until(start - 0.05);
+    rec.start();
+    await until(start + dur + 0.15);
+    rec.stop(); await stopped;
+    const cancelled = state.cancel;
+    stopAll();
+    if (cancelled) { $('exporting').classList.remove('on'); status('Export cancelled.'); return; }
+    const type = mime.split(';')[0], ext = type === 'video/mp4' ? 'mp4' : 'webm';
+    const blob = new Blob(chunks, { type });
+    if (!blob.size) throw new Error('the browser produced an empty video.');
+    const name = `acappella-song-${String(state.song + 1).padStart(2, '0')}.${ext}`;
+    const file = new File([blob], name, { type });
+    if (state.lastFile) URL.revokeObjectURL(state.lastFile.url);
+    state.lastFile = { file, name, url: URL.createObjectURL(blob), size: blob.size, type };
+    $('dlLink').href = state.lastFile.url; $('dlLink').download = name;
+    const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    $('shareBtn').style.display = canShare ? '' : 'none';
+    $('exportTitle').textContent = 'Video ready';
+    $('exportMsg').textContent = `${name} · ${(blob.size / 1048576).toFixed(1)} MB` + (ext === 'webm' ? ' · This browser made a WebM file, which PowerPoint cannot play. Export in Chrome on a computer or Safari on an iPhone for MP4.' : ' · MP4, ready to drop into a slide.');
+    $('exportBtns').style.display = 'flex';
+    if (!canShare) $('dlLink').click();
+    status(`Exported ${name}.`);
+  } catch (err) {
+    stopAll(); $('exporting').classList.remove('on');
+    status('Could not export: ' + (err && err.message ? err.message : err));
+  } finally {
+    if (dest) { try { state.master.disconnect(dest); } catch (e) {} }
+    state.busy = false; refresh();
+  }
+}
+$('shareBtn').addEventListener('click', async () => { try { await navigator.share({ files: [state.lastFile.file] }); } catch (e) {} });
+$('exportClose').addEventListener('click', () => $('exporting').classList.remove('on'));
+$('playAll').addEventListener('click', () => play(recorded()));
+$('export').addEventListener('click', exportVideo);
+$('stop').addEventListener('click', () => { state.cancel = true; });
+
+(async () => { await dbCounts(); await selectSong(Math.min(SONGS.length - 1, Math.max(0, Number(store.last) || 0))); })();
+</script>
+</body>
+</html>
