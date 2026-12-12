@@ -34,7 +34,7 @@
   button.primary { background:var(--gold); color:var(--ink); border-color:var(--gold); font-weight:bold; }
   #grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; padding:16px 20px; }
   @media (max-width: 980px) { #grid { grid-template-columns:repeat(2, 1fr); } }
-  @media (max-width: 560px) { #grid { grid-template-columns:1fr; } h1 { font-size:20px; } #now h2 { font-size:22px; } }
+  @media (max-width: 560px) { #bar { position:static; } details { padding-bottom:20px; } #grid { grid-template-columns:1fr; } h1 { font-size:20px; } #now h2 { font-size:22px; } }
   .cell { background:var(--panel); border:2px solid #3a2c22; border-radius:10px; overflow:hidden; display:flex; flex-direction:column; }
   .cell.recording { border-color:var(--crimson); box-shadow:0 0 0 3px rgba(179,48,60,.35); }
   .cell.has-take { border-color:var(--gold-soft); }
@@ -90,7 +90,7 @@
   <div class="t" id="readySong"></div>
   <div class="p" id="readyPrompt"></div>
   <p class="tips" id="readyTips"></p>
-  <div class="btns"><button class="primary" id="readyGo" type="button">Start the count-in</button><button id="readySay" type="button">Read it out</button><button id="readyCancel" type="button">Cancel</button></div>
+  <div class="btns"><button id="readyHear" type="button">Hear it first</button><button class="primary" id="readyGo" type="button">Start the count-in</button><button id="readySay" type="button">Read it out</button><button id="readyCancel" type="button">Cancel</button></div>
 </div></div>
 
 <div class="sheet" id="exporting"><div class="card">
@@ -106,7 +106,7 @@
 
 <header>
   <h1>A Cappella Booth</h1>
-  <p>Pick a song, then record its six boxes one at a time. Each box tells you what to sing first. The boxes you have already recorded play in your headphones while you record the next. Takes are saved on this device as you go.</p>
+  <p>Pick a song, then record its six boxes one at a time. Each box can play you its part first, so you can copy it. The boxes you have already recorded play in your headphones while you record the next. Takes are saved on this device as you go.</p>
 </header>
 
 <div id="songs"></div>
@@ -117,6 +117,7 @@
   <label>Length (s)<select id="len"><option>8</option><option selected>10</option><option>12</option><option>15</option><option>20</option></select></label>
   <label>Count-in<select id="countIn"><option>4</option><option>8</option></select></label>
   <label class="row"><input type="checkbox" id="click" checked> Click while recording</label>
+  <label class="row"><input type="checkbox" id="guideOn" checked> Play my part in my headphones while I record</label>
   <label>Sync offset (ms)<input type="number" id="latency" min="-300" max="600" step="10" value="120"></label>
   <button id="resetParts" type="button">Reset this song's instructions</button>
 </div>
@@ -128,6 +129,7 @@
   <ul>
     <li><b>Wear wired headphones.</b> Without headphones the click and the other boxes leak into the microphone. Bluetooth earbuds add a delay and lower the sound quality while the microphone is on.</li>
     <li>Listen to the real song once before you start, and press Tap along with it if the tempo feels wrong. Do not change tempo or length after the first box is recorded.</li>
+    <li>Press <b>Hear it</b> on a box to have the app play that part to you, then copy it. With the headphones option on, it also plays quietly while you record so you can sing along. The guide is a simple synth and is never in the exported video.</li>
     <li>Record the boxes in order: the beat first, the tune last.</li>
     <li>If one box sounds early or late, drag its Timing slider. If every box is late by the same amount, raise Sync offset and re-record the later boxes.</li>
     <li>"Build up" brings the boxes in one at a time, tune last, which makes the song harder to guess.</li>
@@ -136,6 +138,7 @@
 </details>
 
 <div id="bar">
+  <button id="hearBand" type="button">Hear the guide band</button>
   <button id="playAll" class="primary" type="button" disabled>Play all</button>
   <button id="stop" type="button" disabled>Stop</button>
   <label class="row"><input type="checkbox" id="stagger"> Build up</label>
@@ -188,236 +191,41 @@ const SONGS = /*SONGS*/[
   ]
  },
  {
-  "title": "Billie Jean",
-  "artist": "Michael Jackson",
-  "year": 1982,
-  "bpm": 117,
-  "section": "The intro groove into the first verse line",
+  "title": "Last Christmas",
+  "artist": "Wham!",
+  "year": 1984,
+  "bpm": 107,
+  "section": "The synth intro into the first chorus line",
   "parts": [
    {
     "who": "Fraser",
     "role": "Drums",
-    "prompt": "Dry, tight beatbox: kick on 1 and 3, snare on 2 and 4. 'Boom, KAH, boom, KAH', dead steady, no fills at all."
+    "prompt": "Soft 80s drum machine: kick on 1 and 3, snappy snare on 2 and 4. 'Boom, tak, boom, tak'. Gentle, no fills."
    },
    {
     "who": "Ewan",
     "role": "Bass",
-    "prompt": "The prowling bass line: eight even low notes per bar, 'dum dum dum dum dum dum dum dum', stepping up then back down. Loop it."
+    "prompt": "Bouncy synth bass on 'bom': a pulsing, skipping note that changes every two bars. Four chords, then round again."
    },
    {
     "who": "Fraser",
-    "role": "Shaker",
-    "prompt": "Hi-hat and shaker: crisp 'ts ts ts ts', eight to the bar, all the way through. Never louder, never softer."
+    "role": "Sleigh bells",
+    "prompt": "Sleigh bells: 'ching ching ching ching', two per beat, all the way through. Shake your keys if you have them."
    },
    {
     "who": "Ewan",
-    "role": "Synth",
-    "prompt": "Short spooky chord stabs on 'dat', two per bar: one on beat 1, one just before beat 3. They step up, up again, then back down."
+    "role": "Synth chords",
+    "prompt": "Warm, glassy chords on 'aaah': one long chord every two bars. Hold each one and melt into the next."
    },
    {
     "who": "Fraser",
-    "role": "Snaps",
-    "prompt": "Finger snaps on beats 2 and 4, plus the odd high vocal hiccup or squeaky 'hoo!' in the gaps. Do not overdo it."
-   },
-   {
-    "who": "Ewan",
-    "role": "Lead",
-    "prompt": "Hum the verse tune, no words: short, clipped, nervy phrases with gaps between them. Come in after two bars of groove."
-   }
-  ]
- },
- {
-  "title": "Eye of the Tiger",
-  "artist": "Survivor",
-  "year": 1982,
-  "bpm": 109,
-  "section": "The intro riff: chugging guitar and big stabs",
-  "parts": [
-   {
-    "who": "Fraser",
-    "role": "Drums",
-    "prompt": "No steady beat here. Kick and crash together, 'BOOSH', only on the big stabs: one alone, then three groups of three. Silent in between."
-   },
-   {
-    "who": "Ewan",
-    "role": "Bass",
-    "prompt": "A low 'BOM' on every stab, same rhythm as the drums: one, then three, three, three. Hold the very last one long."
-   },
-   {
-    "who": "Fraser",
-    "role": "Chug guitar",
-    "prompt": "Muted guitar chug on one low note, non-stop: 'digga-digga-digga-digga', four to every beat. Never stop, never change note."
-   },
-   {
-    "who": "Ewan",
-    "role": "Piano",
-    "prompt": "Double the stabs up high with a bright 'DANG'. One alone, then three quick ones, three times over. Let the last one ring."
-   },
-   {
-    "who": "Fraser",
-    "role": "Power chords",
-    "prompt": "Crunchy guitar stabs on 'JUN', a harmony just below the lead. One, then three quick ones, three times. Punch the air on each."
+    "role": "Synth hook",
+    "prompt": "The twinkly answer line on 'ding': a short falling phrase in the gaps between the tune. High and sparkly."
    },
    {
     "who": "Ewan",
     "role": "Lead",
-    "prompt": "The top tune of the stabs on 'da', no words: 'DA. DA-DA-DA. DA-DA-DA. DA-DA-DAAA'. Middle note of each three dips; the last three fall."
-   }
-  ]
- },
- {
-  "title": "Seven Nation Army",
-  "artist": "The White Stripes",
-  "year": 2003,
-  "bpm": 124,
-  "section": "The intro riff, building to the loud version",
-  "parts": [
-   {
-    "who": "Fraser",
-    "role": "Kick drum",
-    "prompt": "Just a kick drum thump on every beat: 'boom, boom, boom, boom'. Nothing fancy at all. Be a metronome."
-   },
-   {
-    "who": "Ewan",
-    "role": "Bass riff",
-    "prompt": "The famous riff, low: 'DUM, dum-DUM dum dum, DUUM, DUUM'. First note long, last two long and sinking. Loop every two bars."
-   },
-   {
-    "who": "Fraser",
-    "role": "Cymbals",
-    "prompt": "Sit out the first time through the riff. Second time, crash on every beat: 'tssh, tssh, tssh, tssh'."
-   },
-   {
-    "who": "Ewan",
-    "role": "Fuzz guitar",
-    "prompt": "Second time round, snarl the same riff through your nose like a distorted slide guitar: 'nyow, nyow-NYOW nyow nyow, NYOOW, NYOOW'."
-   },
-   {
-    "who": "Fraser",
-    "role": "Crowd",
-    "prompt": "Invented extra: be a festival crowd. A low rumbling cheer throughout, and shout 'HEY!' on the first beat of every riff."
-   },
-   {
-    "who": "Ewan",
-    "role": "Lead",
-    "prompt": "Sing the riff up high on 'oh', no words, like a football crowd: 'OH, oh-OH oh oh, OHH, OHH'. Loud and proud."
-   }
-  ]
- },
- {
-  "title": "The Final Countdown",
-  "artist": "Europe",
-  "year": 1986,
-  "bpm": 118,
-  "section": "The big synth fanfare with the full band",
-  "parts": [
-   {
-    "who": "Fraser",
-    "role": "Drums",
-    "prompt": "Huge echoey 80s drums: kick on 1 and 3, cannon snare on 2 and 4. 'Boom, KSSH, boom, KSSH'. Steady and a bit pompous."
-   },
-   {
-    "who": "Ewan",
-    "role": "Bass",
-    "prompt": "Pumping low eighth notes, 'dun dun dun dun dun dun dun dun', one pitch per bar, changing every bar. Four bars, then loop."
-   },
-   {
-    "who": "Fraser",
-    "role": "Guitar",
-    "prompt": "Power chords: one long growly 'jeeeoww' per bar, changing note with the bass. Four chords, then round again."
-   },
-   {
-    "who": "Ewan",
-    "role": "Synth pad",
-    "prompt": "A held choir-like 'aaah', one chord per bar, floating above the guitar. Breathe only at the bar lines."
-   },
-   {
-    "who": "Fraser",
-    "role": "Harmony",
-    "prompt": "Shadow the fanfare a little lower on 'ba': 'biddle-BAA BAA', then 'biddle-ba-ba-BAA'. Match the lead's rhythm exactly."
-   },
-   {
-    "who": "Ewan",
-    "role": "Lead",
-    "prompt": "The synth fanfare on 'da', no words: 'diddle-DAA DAA', then 'diddle-da-da-DAA'. Bright, brassy and very pleased with itself."
-   }
-  ]
- },
- {
-  "title": "Take On Me",
-  "artist": "a-ha",
-  "year": 1985,
-  "bpm": 169,
-  "section": "The intro synth riff",
-  "parts": [
-   {
-    "who": "Fraser",
-    "role": "Drums",
-    "prompt": "Fast drum machine: kick on 1 and 3, snare on 2 and 4, 'boom KAH boom KAH'. Quick, stiff and robot-tight."
-   },
-   {
-    "who": "Ewan",
-    "role": "Bass",
-    "prompt": "Bouncy synth bass on 'bom': quick galloping notes, changing pitch each bar. Four bars, then loop. Light and springy."
-   },
-   {
-    "who": "Fraser",
-    "role": "Hi-hat",
-    "prompt": "Hi-hat: fast, even 'ts-ts-ts-ts', two per beat, non-stop. Tiny and crisp, like a sewing machine."
-   },
-   {
-    "who": "Ewan",
-    "role": "Guitar",
-    "prompt": "Brisk strummed guitar: 'chicka-chicka-chicka-chicka', one chord per bar, four chords going round. Scrub the air as you go."
-   },
-   {
-    "who": "Fraser",
-    "role": "Synth pad",
-    "prompt": "A smooth held 'oooh', one long note per bar, following the chords. Soft and glassy underneath everything."
-   },
-   {
-    "who": "Ewan",
-    "role": "Lead",
-    "prompt": "The bouncy synth riff on 'doo', no words: fast and staccato, hopping up and down the scale. Do not sing the verse or chorus."
-   }
-  ]
- },
- {
-  "title": "Livin' on a Prayer",
-  "artist": "Bon Jovi",
-  "year": 1986,
-  "bpm": 123,
-  "section": "The talk-box groove under the first verse",
-  "parts": [
-   {
-    "who": "Fraser",
-    "role": "Drums",
-    "prompt": "Big arena drums: kick on 1 and 3, gunshot snare on 2 and 4. 'Boom, BAP, boom, BAP', with a steady hi-hat hiss if you can."
-   },
-   {
-    "who": "Ewan",
-    "role": "Bass",
-    "prompt": "The driving bass riff: steady low eighth notes on one note, 'dum dum dum dum dum dum', with a quick little kick up at the end of the bar."
-   },
-   {
-    "who": "Fraser",
-    "role": "Synth",
-    "prompt": "One long, shimmering held chord on 'aaah', like a church organ in fog. Hold it for the whole take, swelling slowly."
-   },
-   {
-    "who": "Ewan",
-    "role": "Guitar",
-    "prompt": "Muted guitar chugging along with the bass: tight 'jugga jugga jugga jugga' on one low note. Quiet and tense."
-   },
-   {
-    "who": "Fraser",
-    "role": "Talk box",
-    "prompt": "The talking guitar: a wah-like 'woh-woh, wuh-woh-woh', mouth opening and closing wide. Repeat it over and over above the bass."
-   },
-   {
-    "who": "Ewan",
-    "role": "Lead",
-    "prompt": "Hum the verse tune, no words: low, even, storytelling phrases that hover around one note. No big high bit; that comes later."
+    "prompt": "Hum the chorus tune, no words: breathy, wistful and a bit heartbroken. Gaze off to one side."
    }
   ]
  },
@@ -461,119 +269,80 @@ const SONGS = /*SONGS*/[
   ]
  },
  {
-  "title": "Dancing Queen",
-  "artist": "ABBA",
-  "year": 1976,
-  "bpm": 100,
-  "section": "The piano slide into the first chorus line",
+  "title": "Rockin' Around the Christmas Tree",
+  "artist": "Brenda Lee",
+  "year": 1958,
+  "bpm": 142,
+  "section": "The guitar intro into the first verse",
   "parts": [
    {
     "who": "Fraser",
     "role": "Drums",
-    "prompt": "Relaxed disco beat: kick on 1 and 3, snare on 2 and 4, a soft 'boom-tss KAH-tss'. Unhurried, with a gentle sway."
+    "prompt": "Swing beat with brushes: 'tss, t-tss, t-tss' on the cymbal, soft snare on 2 and 4. Light and bouncy."
    },
    {
     "who": "Ewan",
     "role": "Bass",
-    "prompt": "Warm, bouncy bass on 'doom': a long note on beat 1, then a few skipping notes leading into the next bar. Keep it smooth."
+    "prompt": "Walking double bass on 'doom': one note on every beat, strolling up and down. Never stops."
    },
    {
     "who": "Fraser",
-    "role": "Piano",
-    "prompt": "Start with one big swooping slide down the keys, 'brrrriiiing', then chunky pounding chords on 'dang' in every bar."
+    "role": "Guitar",
+    "prompt": "Twangy guitar: start with the little tumbling lick on 'dow', then short chords on the off-beats, 'chk, chk'."
    },
    {
     "who": "Ewan",
-    "role": "Strings",
-    "prompt": "High, sweet strings on 'eeee': long notes that swell and climb slowly. Start after the slide and soar over the top."
+    "role": "Sax",
+    "prompt": "Honking sax on 'bwaap': short cheeky fills in the gap at the end of each line, then get out of the way."
    },
    {
     "who": "Fraser",
     "role": "Backing",
-    "prompt": "Wordless harmony on 'aaah', smooth and choir-like, following the chords. Start after the piano slide."
+    "prompt": "Backing singers: a smooth 'ooooh' under each line and a little 'bop bop' in the gaps."
    },
    {
     "who": "Ewan",
     "role": "Lead",
-    "prompt": "After the slide, sing the opening chorus tune on 'la', no words. Smooth, dreamy and a bit swoony, not shouty."
+    "prompt": "Hum or 'da' the verse tune, no words: swinging and cheerful, with a little growl on the high notes."
    }
   ]
  },
  {
-  "title": "All I Want for Christmas Is You",
-  "artist": "Mariah Carey",
-  "year": 1994,
-  "bpm": 150,
-  "section": "The first up-tempo verse after the slow intro",
+  "title": "Seven Nation Army",
+  "artist": "The White Stripes",
+  "year": 2003,
+  "bpm": 124,
+  "section": "The intro riff, building to the loud version",
   "parts": [
    {
     "who": "Fraser",
-    "role": "Drums",
-    "prompt": "Bouncy shuffle beat: kick on 1 and 3, snare on 2 and 4, with a skipping feel. 'Boom-ba KAH, boom-ba KAH'. Fast and jolly."
+    "role": "Kick drum",
+    "prompt": "Just a kick drum thump on every beat: 'boom, boom, boom, boom'. Nothing fancy at all. Be a metronome."
    },
    {
     "who": "Ewan",
-    "role": "Bass",
-    "prompt": "Bouncy bass on 'bom', skipping along and walking up and down through the chords. Keep it light on its feet."
+    "role": "Bass riff",
+    "prompt": "The famous riff, low: 'DUM, dum-DUM dum dum, DUUM, DUUM'. First note long, last two long and sinking. Loop every two bars."
    },
    {
     "who": "Fraser",
-    "role": "Sleigh bells",
-    "prompt": "Sleigh bells: 'ching ching ching ching' on every beat, non-stop. Shake your keys if you have no bells to hand."
+    "role": "Cymbals",
+    "prompt": "Sit out the first time through the riff. Second time, crash on every beat: 'tssh, tssh, tssh, tssh'."
    },
    {
     "who": "Ewan",
-    "role": "Piano",
-    "prompt": "Hammered high piano chords: fast repeated 'dang-dang-dang, dang-dang-dang', three to every beat. Change chord with the bass."
+    "role": "Fuzz guitar",
+    "prompt": "Second time round, snarl the same riff through your nose like a distorted slide guitar: 'nyow, nyow-NYOW nyow nyow, NYOOW, NYOOW'."
    },
    {
     "who": "Fraser",
-    "role": "Backing",
-    "prompt": "Girl-group backing vocals: bright 'ooh' and 'aah' harmonies under the tune, with a little answering 'ooh-ooh' in the gaps."
+    "role": "Crowd",
+    "prompt": "Invented extra: be a festival crowd. A low rumbling cheer throughout, and shout 'HEY!' on the first beat of every riff."
    },
    {
     "who": "Ewan",
     "role": "Lead",
-    "prompt": "Hum or 'da' the verse tune, no words: quick, skipping phrases that climb higher each line. One diva wobble at the end."
-   }
-  ]
- },
- {
-  "title": "Last Christmas",
-  "artist": "Wham!",
-  "year": 1984,
-  "bpm": 107,
-  "section": "The synth intro into the first chorus line",
-  "parts": [
-   {
-    "who": "Fraser",
-    "role": "Drums",
-    "prompt": "Soft 80s drum machine: kick on 1 and 3, snappy snare on 2 and 4. 'Boom, tak, boom, tak'. Gentle, no fills."
-   },
-   {
-    "who": "Ewan",
-    "role": "Bass",
-    "prompt": "Bouncy synth bass on 'bom': a pulsing, skipping note that changes every two bars. Four chords, then round again."
-   },
-   {
-    "who": "Fraser",
-    "role": "Sleigh bells",
-    "prompt": "Sleigh bells: 'ching ching ching ching', two per beat, all the way through. Shake your keys if you have them."
-   },
-   {
-    "who": "Ewan",
-    "role": "Synth chords",
-    "prompt": "Warm, glassy chords on 'aaah': one long chord every two bars. Hold each one and melt into the next."
-   },
-   {
-    "who": "Fraser",
-    "role": "Synth hook",
-    "prompt": "The twinkly answer line on 'ding': a short falling phrase in the gaps between the tune. High and sparkly."
-   },
-   {
-    "who": "Ewan",
-    "role": "Lead",
-    "prompt": "Hum the chorus tune, no words: breathy, wistful and a bit heartbroken. Gaze off to one side."
+    "prompt": "Sing the riff up high on 'oh', no words, like a football crowd: 'OH, oh-OH oh oh, OHH, OHH'. Loud and proud."
    }
   ]
  },
@@ -617,41 +386,41 @@ const SONGS = /*SONGS*/[
   ]
  },
  {
-  "title": "Rockin' Around the Christmas Tree",
-  "artist": "Brenda Lee",
-  "year": 1958,
-  "bpm": 142,
-  "section": "The guitar intro into the first verse",
+  "title": "Take On Me",
+  "artist": "a-ha",
+  "year": 1985,
+  "bpm": 169,
+  "section": "The intro synth riff",
   "parts": [
    {
     "who": "Fraser",
     "role": "Drums",
-    "prompt": "Swing beat with brushes: 'tss, t-tss, t-tss' on the cymbal, soft snare on 2 and 4. Light and bouncy."
+    "prompt": "Fast drum machine: kick on 1 and 3, snare on 2 and 4, 'boom KAH boom KAH'. Quick, stiff and robot-tight."
    },
    {
     "who": "Ewan",
     "role": "Bass",
-    "prompt": "Walking double bass on 'doom': one note on every beat, strolling up and down. Never stops."
+    "prompt": "Bouncy synth bass on 'bom': quick galloping notes, changing pitch each bar. Four bars, then loop. Light and springy."
    },
    {
     "who": "Fraser",
-    "role": "Guitar",
-    "prompt": "Twangy guitar: start with the little tumbling lick on 'dow', then short chords on the off-beats, 'chk, chk'."
+    "role": "Hi-hat",
+    "prompt": "Hi-hat: fast, even 'ts-ts-ts-ts', two per beat, non-stop. Tiny and crisp, like a sewing machine."
    },
    {
     "who": "Ewan",
-    "role": "Sax",
-    "prompt": "Honking sax on 'bwaap': short cheeky fills in the gap at the end of each line, then get out of the way."
+    "role": "Guitar",
+    "prompt": "Brisk strummed guitar: 'chicka-chicka-chicka-chicka', one chord per bar, four chords going round. Scrub the air as you go."
    },
    {
     "who": "Fraser",
-    "role": "Backing",
-    "prompt": "Backing singers: a smooth 'ooooh' under each line and a little 'bop bop' in the gaps."
+    "role": "Synth pad",
+    "prompt": "A smooth held 'oooh', one long note per bar, following the chords. Soft and glassy underneath everything."
    },
    {
     "who": "Ewan",
     "role": "Lead",
-    "prompt": "Hum or 'da' the verse tune, no words: swinging and cheerful, with a little growl on the high notes."
+    "prompt": "The bouncy synth riff on 'doo', no words: fast and staccato, hopping up and down the scale. Do not sing the verse or chorus."
    }
   ]
  },
@@ -693,8 +462,87 @@ const SONGS = /*SONGS*/[
     "prompt": "Hum the verse tune, no words: simple and sing-song, almost a nursery rhyme. Look very content."
    }
   ]
+ },
+ {
+  "title": "Eye of the Tiger",
+  "artist": "Survivor",
+  "year": 1982,
+  "bpm": 109,
+  "section": "The intro riff: chugging guitar and big stabs",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Drums",
+    "prompt": "No steady beat here. Kick and crash together, 'BOOSH', only on the big stabs: one alone, then three groups of three. Silent in between."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass",
+    "prompt": "A low 'BOM' on every stab, same rhythm as the drums: one, then three, three, three. Hold the very last one long."
+   },
+   {
+    "who": "Fraser",
+    "role": "Chug guitar",
+    "prompt": "Muted guitar chug on one low note, non-stop: 'digga-digga-digga-digga', four to every beat. Never stop, never change note."
+   },
+   {
+    "who": "Ewan",
+    "role": "Piano",
+    "prompt": "Double the stabs up high with a bright 'DANG'. One alone, then three quick ones, three times over. Let the last one ring."
+   },
+   {
+    "who": "Fraser",
+    "role": "Power chords",
+    "prompt": "Crunchy guitar stabs on 'JUN', a harmony just below the lead. One, then three quick ones, three times. Punch the air on each."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "The top tune of the stabs on 'da', no words: 'DA. DA-DA-DA. DA-DA-DA. DA-DA-DAAA'. Middle note of each three dips; the last three fall."
+   }
+  ]
+ },
+ {
+  "title": "All I Want for Christmas Is You",
+  "artist": "Mariah Carey",
+  "year": 1994,
+  "bpm": 150,
+  "section": "The first up-tempo verse after the slow intro",
+  "parts": [
+   {
+    "who": "Fraser",
+    "role": "Drums",
+    "prompt": "Bouncy shuffle beat: kick on 1 and 3, snare on 2 and 4, with a skipping feel. 'Boom-ba KAH, boom-ba KAH'. Fast and jolly."
+   },
+   {
+    "who": "Ewan",
+    "role": "Bass",
+    "prompt": "Bouncy bass on 'bom', skipping along and walking up and down through the chords. Keep it light on its feet."
+   },
+   {
+    "who": "Fraser",
+    "role": "Sleigh bells",
+    "prompt": "Sleigh bells: 'ching ching ching ching' on every beat, non-stop. Shake your keys if you have no bells to hand."
+   },
+   {
+    "who": "Ewan",
+    "role": "Piano",
+    "prompt": "Hammered high piano chords: fast repeated 'dang-dang-dang, dang-dang-dang', three to every beat. Change chord with the bass."
+   },
+   {
+    "who": "Fraser",
+    "role": "Backing",
+    "prompt": "Girl-group backing vocals: bright 'ooh' and 'aah' harmonies under the tune, with a little answering 'ooh-ooh' in the gaps."
+   },
+   {
+    "who": "Ewan",
+    "role": "Lead",
+    "prompt": "Hum or 'da' the verse tune, no words: quick, skipping phrases that climb higher each line. One diva wobble at the end."
+   }
+  ]
  }
 ]/*END*/;
+const GUIDES = /*GUIDES*/{"We Will Rock You": {"key": "E minor", "loopBeats": 16, "swing": false, "guides": [{"voice": "hum", "seq": ["stomp:0.5 stomp:0.5 -:1"]}, {"voice": "hum", "seq": ["-:1 clap:1"]}, {"voice": "bass", "seq": ["E2:0.25 -:0.25 E2:0.25 -:0.25 -:1"]}, {"voice": "hum", "seq": ["roar:16"]}, {"voice": "synth", "seq": ["riser:16"]}, {"voice": "hum", "seq": ["G4:1 F#4:1 E4:1 D4:1 E4:1 E4:1.5 -:1.5"]}]}, "Last Christmas": {"key": "D major", "loopBeats": 32, "swing": false, "guides": [{"voice": "hum", "seq": ["kick:1 -:1", "-:1 snare:1"]}, {"voice": "bass", "seq": ["D3:0.5 -:0.25 D3:0.5 -:0.25 D3:0.5 D3:0.5 -:0.25 D3:0.5 -:0.25 D3:0.5 D3:0.5 -:0.25 D3:0.5 -:0.25 D3:0.5 D3:0.5 -:0.25 D3:0.5 -:0.25 D3:0.5 B2:0.5 -:0.25 B2:0.5 -:0.25 B2:0.5 B2:0.5 -:0.25 B2:0.5 -:0.25 B2:0.5 B2:0.5 -:0.25 B2:0.5 -:0.25 B2:0.5 B2:0.5 -:0.25 B2:0.5 -:0.25 B2:0.5 E2:0.5 -:0.25 E2:0.5 -:0.25 E2:0.5 E2:0.5 -:0.25 E2:0.5 -:0.25 E2:0.5 E2:0.5 -:0.25 E2:0.5 -:0.25 E2:0.5 E2:0.5 -:0.25 E2:0.5 -:0.25 E2:0.5 A2:0.5 -:0.25 A2:0.5 -:0.25 A2:0.5 A2:0.5 -:0.25 A2:0.5 -:0.25 A2:0.5 A2:0.5 -:0.25 A2:0.5 -:0.25 A2:0.5 A2:0.5 -:0.25 A2:0.5 -:0.25 A2:0.5"]}, {"voice": "hum", "seq": ["bell:0.5 bell:0.5"]}, {"voice": "pad", "seq": ["D4+F#4+A4:8 D4+F#4+B4:8 E4+G4+B4:8 E4+A4+C#5:8"]}, {"voice": "pluck", "seq": ["-:6 A4:0.5 F#4:0.5 -:7 D5:0.5 B4:0.5 A4:0.5 F#4:0.5 -:2 B4:0.5 G4:0.5 E4:0.5 -:2.5 E5:0.5 D5:0.5 B4:0.5 -:6 C#5:1 A4:1 -:0.5"]}, {"voice": "hum", "seq": ["E4:1.5 E4:1 D4:1 A3:0.5 E4:0.5 E4:0.5 F#4:0.5 D4:1.5 B3:0.5 B3:0.5 E4:0.5 E4:0.5 F#4:1 D4:1.5 B3:0.5 C#4:0.5 D4:0.5 C#4:0.5 B3:2 -:0.5 F#4:1.5 E4:1.5 -:0.5 B3:0.5 F#4:0.5 G4:0.5 F#4:0.5 E4:1.5 -:0.5 D4:0.5 C#4:0.5 D4:0.5 C#4:0.5 C#4:1 D4:1 C#4:1 A3:1.5 -:2"]}]}, "Sandstorm": {"key": "E minor", "loopBeats": 16, "swing": false, "guides": [{"voice": "hum", "seq": ["kick:1"]}, {"voice": "bass", "seq": ["-:0.5 E2:0.25 -:0.25"]}, {"voice": "hum", "seq": ["-:0.5 openhat:0.5"]}, {"voice": "hum", "seq": ["-:1 clap:1", "-:11 snare:0.25 snare:0.25 snare:0.25 snare:0.25 -:4"]}, {"voice": "synth", "seq": ["riser:16"]}, {"voice": "synth", "seq": ["B3:0.25 B3:0.25 B3:0.25 B3:0.25 B3:0.5 B3:0.25 B3:0.25 B3:0.25 B3:0.25 B3:0.25 B3:0.25 B3:0.5 E4:0.25 E4:0.25 E4:0.25 E4:0.25 E4:0.25 E4:0.25 E4:0.5 D4:0.25 D4:0.25 D4:0.25 D4:0.25 D4:0.25 D4:0.25 D4:0.5 A3:0.25 A3:0.25 B3:0.25 B3:0.25 B3:0.25 B3:0.25 B3:0.5 B3:0.25 B3:0.25 B3:0.25 B3:0.25 B3:0.25 B3:0.25 B3:0.5 E4:0.25 E4:0.25 E4:0.25 E4:0.25 E4:0.25 E4:0.25 E4:0.5 B3:0.25 B3:0.25 B3:0.25 B3:0.25 B3:0.25 B3:0.25 B3:0.5 E4:0.25 E4:0.25"]}]}, "Rockin' Around the Christmas Tree": {"key": "Ab major", "loopBeats": 32, "swing": true, "guides": [{"voice": "hum", "seq": ["hat:1 hat:0.5 hat:0.5", "-:1 snare:1"]}, {"voice": "bass", "seq": ["Ab2:1 C3:1 Eb3:1 F3:1 Ab2:1 C3:1 Eb3:1 D3:1 Eb3:1 G2:1 Bb2:1 C3:1 Db3:1 C3:1 Bb2:1 G2:1 Eb2:1 G2:1 Bb2:1 C3:1 Db3:1 Bb2:1 G2:1 Bb2:1 Ab2:1 C3:1 Eb3:1 F3:1 Eb3:1 C3:1 Bb2:1 G2:1"]}, {"voice": "pluck", "seq": ["Ab4:0.5 F4:0.5 Eb4:0.5 C4:0.5 Bb3:0.5 Ab3:0.5 -:1 -:1 Ab3+C4+Eb4:0.25 -:0.75 -:1 Ab3+C4+Eb4:0.25 -:0.75 -:1 G3+Db4+Eb4:0.25 -:0.75 -:1 G3+Db4+Eb4:0.25 -:0.75 -:1 G3+Db4+Eb4:0.25 -:0.75 -:1 G3+Db4+Eb4:0.25 -:0.75 -:1 G3+Db4+Eb4:0.25 -:0.75 -:1 G3+Db4+Eb4:0.25 -:0.75 -:1 G3+Db4+Eb4:0.25 -:0.75 -:1 G3+Db4+Eb4:0.25 -:0.75 -:1 Ab3+C4+Eb4:0.25 -:0.75 -:1 Ab3+C4+Eb4:0.25 -:0.75 -:1 Ab3+C4+Eb4:0.25 -:0.75 -:1 Ab3+C4+Eb4:0.25 -:0.75"]}, {"voice": "synth", "seq": ["-:6 C4:0.5 -:0.5 Eb4:0.5 -:0.5 -:4 -:1 Bb3:0.5 Db4:0.5 Eb4:1 -:1 -:6 Bb3:0.5 -:0.5 Db4:0.5 -:0.5 -:4 -:1 Eb4:0.5 F4:0.5 Ab4:1 -:1"]}, {"voice": "hum", "seq": ["Ab3+C4:6 -:2 Bb3+Db4:4 -:2 Bb3+Db4:0.25 -:0.75 Bb3+Db4:0.25 -:0.75 Bb3+Db4:6 -:2 Ab3+C4:4 -:2 Ab3+C4:0.25 -:0.75 Ab3+C4:0.25 -:0.75"]}, {"voice": "hum", "seq": ["Eb4:1 C4:0.5 Eb4:0.5 F4:1.5 C4:0.5 Eb4:1 Eb4:1 F4:1 F4:0.5 F4:0.5 G4:1 F4:1 Db4:1 Bb3:1 G3:3 -:1 F4:1 Eb4:0.5 F4:0.5 G4:1.5 G4:0.5 F4:1 F4:1 G4:1 F4:0.5 F4:0.5 Eb4:1 E4:1 F4:1 Db4:1 C4:3 -:1"]}]}, "Seven Nation Army": {"key": "E minor", "loopBeats": 16, "swing": false, "guides": [{"voice": "hum", "seq": ["kick:1 kick:1 kick:1 kick:1"]}, {"voice": "bass", "seq": ["E3:1.5 E3:0.5 G3:0.75 E3:0.75 D3:0.5 C3:2 B2:2"]}, {"voice": "hum", "seq": ["-:8 crash:1 crash:1 crash:1 crash:1 crash:1 crash:1 crash:1 crash:1"]}, {"voice": "synth", "seq": ["-:8 E3:1.5 E3:0.5 G3:0.75 E3:0.75 D3:0.5 C3:2 B2:2"]}, {"voice": "hum", "seq": ["roar:16", "B3:0.5 -:7.5"]}, {"voice": "hum", "seq": ["E4:1.5 E4:0.5 G4:0.75 E4:0.75 D4:0.5 C4:2 B3:2"]}]}, "Merry Xmas Everybody": {"key": "G major", "loopBeats": 32, "swing": true, "guides": [{"voice": "hum", "seq": ["kick:0.5 kick:0.5 -:1 kick:0.5 kick:0.5 -:1", "-:1 snare:1 -:1 snare:1"]}, {"voice": "bass", "seq": ["D3:1 D3:1 D3:1 D3:1 G2:1 G2:1 G2:1 G2:1 B2:1 B2:1 B2:1 B2:1 Bb2:1 Bb2:1 Bb2:1 Bb2:1"]}, {"voice": "organ", "seq": ["A3:4 B3:4 B3:4 Bb3:4", "D4+F#4:4 D4+G4:4 D4+F#4:4 D4+F4:4"]}, {"voice": "synth", "seq": ["D3+A3:0.5 -:0.5 D3+A3:0.5 -:0.5 D3+A3:0.5 -:0.5 D3+A3:0.5 -:0.5 G3+D4:0.5 -:0.5 G3+D4:0.5 -:0.5 G3+D4:0.5 -:0.5 G3+D4:0.5 -:0.5 B3+F#4:0.5 -:0.5 B3+F#4:0.5 -:0.5 B3+F#4:0.5 -:0.5 B3+F#4:0.5 -:0.5 Bb3+F4:0.5 -:0.5 Bb3+F4:0.5 -:0.5 Bb3+F4:0.5 -:0.5 Bb3+F4:0.5 -:0.5"]}, {"voice": "hum", "seq": ["A3:4 D4:4 D4:4 D4:4"]}, {"voice": "hum", "seq": ["-:1 D4:1 E4:1 F#4:1 G4:2 B4:1 A4:1 F#4:1 F#4:1 -:2 F4:0.5 F4:0.5 F4:0.5 F4:0.5 F4:1 F4:1 D4:4 G4:2 B4:1 A4:1 F#4:1 F#4:1 -:2 F4:0.5 F4:0.5 F4:0.5 F4:0.5 F4:1 F4:1"]}]}, "Take On Me": {"key": "A major", "loopBeats": 16, "swing": false, "guides": [{"voice": "hum", "seq": ["kick:1 -:1", "-:1 snare:1"]}, {"voice": "bass", "seq": ["B2:0.5 B2:0.25 B2:0.25 B2:0.5 B2:0.25 B2:0.25 B2:0.5 B2:0.25 B2:0.25 B2:0.5 B2:0.25 B2:0.25 E2:0.5 E2:0.25 E2:0.25 E2:0.5 E2:0.25 E2:0.25 E2:0.5 E2:0.25 E2:0.25 E2:0.5 E2:0.25 E2:0.25 A2:0.5 A2:0.25 A2:0.25 A2:0.5 A2:0.25 A2:0.25 A2:0.5 A2:0.25 A2:0.25 A2:0.5 A2:0.25 A2:0.25 D3:0.5 D3:0.25 D3:0.25 D3:0.5 D3:0.25 D3:0.25 D3:0.5 D3:0.25 D3:0.25 D3:0.5 D3:0.25 D3:0.25"]}, {"voice": "hum", "seq": ["hat:0.5"]}, {"voice": "pluck", "seq": ["B3+D4+F#4:0.5 B3+D4+F#4:0.5 B3+D4+F#4:0.5 B3+D4+F#4:0.5 B3+D4+F#4:0.5 B3+D4+F#4:0.5 B3+D4+F#4:0.5 B3+D4+F#4:0.5 B3+E4+G#4:0.5 B3+E4+G#4:0.5 B3+E4+G#4:0.5 B3+E4+G#4:0.5 B3+E4+G#4:0.5 B3+E4+G#4:0.5 B3+E4+G#4:0.5 B3+E4+G#4:0.5 A3+C#4+E4:0.5 A3+C#4+E4:0.5 A3+C#4+E4:0.5 A3+C#4+E4:0.5 A3+C#4+E4:0.5 A3+C#4+E4:0.5 A3+C#4+E4:0.5 A3+C#4+E4:0.5 A3+D4+F#4:0.5 A3+D4+F#4:0.5 A3+D4+F#4:0.5 A3+D4+F#4:0.5 A3+D4+F#4:0.5 A3+D4+F#4:0.5 A3+D4+F#4:0.5 A3+D4+F#4:0.5"]}, {"voice": "pad", "seq": ["F#4:4 E4:4 E4:4 D4:4"]}, {"voice": "synth", "seq": ["F#4:0.5 F#4:0.5 D4:0.5 B3:0.5 -:0.5 B3:0.5 -:0.5 E4:0.5 -:0.5 E4:0.5 -:0.5 E4:0.5 G#4:0.5 G#4:0.5 A4:0.5 B4:0.5 A4:0.5 A4:0.5 A4:0.5 E4:0.5 -:0.5 D4:0.5 -:0.5 F#4:0.5 -:0.5 F#4:0.5 -:0.5 F#4:0.5 E4:0.5 E4:0.5 F#4:0.5 E4:0.5"]}]}, "Wonderful Christmastime": {"key": "B major", "loopBeats": 16, "swing": false, "guides": [{"voice": "hum", "seq": ["kick:1"]}, {"voice": "hum", "seq": ["bell:1"]}, {"voice": "synth", "seq": ["B3+D#4+F#4:0.5 B3+D#4+F#4:0.5 B3+D#4+F#4:0.5 -:0.5 A#3+D#4+F#4:0.5 A#3+D#4+F#4:0.5 A#3+D#4+F#4:0.5 -:0.5 B3+D#4+F#4:0.5 B3+D#4+F#4:0.5 B3+D#4+F#4:0.5 -:0.5 B3+D#4+G#4:0.5 B3+D#4+G#4:0.5 B3+D#4+G#4:0.5 -:0.5 B3+D#4+F#4:0.5 B3+D#4+F#4:0.5 B3+D#4+F#4:0.5 -:0.5 A#3+C#4+F#4:0.5 A#3+C#4+F#4:0.5 A#3+C#4+F#4:0.5 -:0.5 B3+D#4+F#4:0.5 B3+D#4+F#4:0.5 B3+D#4+F#4:0.5 -:0.5 B3+D#4+F#4:0.5 B3+D#4+F#4:0.5 B3+D#4+F#4:0.5 -:0.5"]}, {"voice": "bass", "seq": ["B2:1.5 -:0.5"], "prompt": "Low synth bass on 'boh': one note under each synth chord, two per bar. It stays on the same low note the whole way, so just hold steady."}, {"voice": "hum", "seq": ["F#4:1 D#4:1 F#4:1 D#4:1 F#4:1 D#4:1 F#4:1 D#4:1 F#4:1 D#4:1 F#4:1 C#4:1 F#4:1 D#4:1 F#4:1 D#4:1"]}, {"voice": "hum", "seq": ["B3:0.5 B3:1 C#4:0.5 D#4:1.5 -:0.5 B3:0.5 B3:1 C#4:0.5 D#4:1.5 -:0.5 B3:0.5 B3:1 C#4:0.5 C#4:1.5 -:0.5 D#4:0.5 C#4:1 C#4:0.5 B3:1.5 -:0.5"]}]}, "Eye of the Tiger": {"key": "C minor", "loopBeats": 16, "swing": false, "guides": [{"voice": "hum", "seq": ["kick+crash:0.5 -:1.5 kick+crash:0.5 -:0.25 kick+crash:0.5 -:0.25 kick+crash:0.5 -:2 kick+crash:0.5 -:0.25 kick+crash:0.5 -:0.25 kick+crash:0.5 -:2 kick+crash:0.5 -:0.25 kick+crash:0.5 -:0.25 kick+crash:0.5 -:4.0"]}, {"voice": "bass", "seq": ["C3:0.5 -:1.5 C3:0.5 -:0.25 Bb2:0.5 -:0.25 C3:0.5 -:2 C3:0.5 -:0.25 Bb2:0.5 -:0.25 C3:0.5 -:2 C3:0.5 -:0.25 G2:0.5 -:0.25 Ab2:4 -:0.5"]}, {"voice": "pluck", "seq": ["C3:0.25 C3:0.25 C3:0.25 C3:0.25"]}, {"voice": "pluck", "seq": ["Eb4+G4+C5:0.5 -:1.5 Eb4+G4+C5:0.5 -:0.25 D4+F4+Bb4:0.5 -:0.25 Eb4+G4+C5:0.5 -:2 Eb4+G4+C5:0.5 -:0.25 D4+F4+Bb4:0.5 -:0.25 Eb4+G4+C5:0.5 -:2 Eb4+G4+C5:0.5 -:0.25 D4+G4+Bb4:0.5 -:0.25 C4+Eb4+Ab4:4 -:0.5"]}, {"voice": "synth", "seq": ["C3+G3:0.5 -:1.5 C3+G3:0.5 -:0.25 Bb2+F3:0.5 -:0.25 C3+G3:0.5 -:2 C3+G3:0.5 -:0.25 Bb2+F3:0.5 -:0.25 C3+G3:0.5 -:2 C3+G3:0.5 -:0.25 Bb2+G3:0.5 -:0.25 Ab2+Eb3:4 -:0.5"]}, {"voice": "hum", "seq": ["C4:0.5 -:1.5 C4:0.5 -:0.25 Bb3:0.5 -:0.25 C4:0.5 -:2 C4:0.5 -:0.25 Bb3:0.5 -:0.25 C4:0.5 -:2 C4:0.5 -:0.25 Bb3:0.5 -:0.25 Ab3:4 -:0.5"]}]}, "All I Want for Christmas Is You": {"key": "G major", "loopBeats": 32, "swing": true, "guides": [{"voice": "hum", "seq": ["kick:0.5 kick:0.5 -:1", "-:1 snare:1", "hat:0.5 hat:0.5"]}, {"voice": "bass", "seq": ["G2:1 -:0.5 G2:0.5 D3:1 -:0.5 D3:0.5 G2:1 -:0.5 G2:0.5 D3:1 -:0.5 D3:0.5 G2:1 -:0.5 G2:0.5 D3:1 -:0.5 D3:0.5 G2:1 A2:1 Bb2:1 B2:1 C3:1 -:0.5 C3:0.5 G2:1 -:0.5 G2:0.5 C3:1 -:0.5 C3:0.5 G2:1 -:0.5 G2:0.5 Eb3:1 -:0.5 Eb3:0.5 C3:1 -:0.5 C3:0.5 Eb3:1 -:0.5 Eb3:0.5 C3:1 -:0.5 C3:0.5"]}, {"voice": "hum", "seq": ["bell:1"]}, {"voice": "pluck", "seq": ["D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 D4+G4+B4:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 E4+G4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3 Eb4+A4+C5:1/3"]}, {"voice": "hum", "seq": ["B3+D4:7 -:1 B3+D4:6 D4+G4:1 D4+F4:1 C4+E4:7 -:1 C4+Eb4:7 -:1"]}, {"voice": "hum", "seq": ["G3:1 B3:1 D4:1 F#4:0.5 G4:1 F#4:1 E4:1 D4:1 -:0.5 A4:1 G4:1 F#4:0.5 E4:1 G4:1 F#4:1 E4:0.5 D4:1.5 -:0.5 C4:1 E4:1 G4:1 A4:0.5 B4:1 A4:1 G4:1 E4:1 -:0.5 C4:1 E4:0.5 G4:1.5 A4:0.5 Bb4:1 A4:1 F4:0.5 Eb4:1.5 -:0.5"]}]}}/*GEND*/;
 const GENERIC = [
   { who: 'Fraser', role: 'Drums',   prompt: 'Beatbox: “boots and cats”. Kick on 1 and 3, snare on 2 and 4.' },
   { who: 'Ewan',   role: 'Bass',    prompt: 'Low “dum, dum, dum”. One note per beat, the lowest you can hold.' },
@@ -712,12 +560,13 @@ const cells = [];
 window.__booth = state;
 
 /* ---------- saved settings (text and numbers only; recordings live in IndexedDB) ---------- */
-const LS = 'acappella-booth-v2';
+const LS = 'acappella-booth-v3';
 const store = (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })();
 store.songs = store.songs || {};
 function persist() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) {} }
-function songStore(si) { return store.songs[si] || (store.songs[si] = {}); }
-function partOf(si, i) { const s = songStore(si); return (s.parts && s.parts[i]) || SONGS[si].parts[i] || GENERIC[i]; }
+function songStore(si) { const k = SONGS[si].title; return store.songs[k] || (store.songs[k] = {}); }
+function guideOf(si, i) { const g = GUIDES[SONGS[si].title]; return g && g.guides && g.guides[i] ? g.guides[i] : null; }
+function partOf(si, i) { const s = songStore(si); if (s.parts && s.parts[i]) return s.parts[i]; const base = SONGS[si].parts[i] || GENERIC[i], g = guideOf(si, i); return g && g.prompt ? { who: base.who, role: base.role, prompt: g.prompt } : base; }
 const cfg = {
   get bpm() { return Math.min(220, Math.max(40, Number($('bpm').value) || 100)); },
   get len() { return Number($('len').value) || 10; },
@@ -742,7 +591,7 @@ async function dbRun(mode, fn) {
     tx.oncomplete = () => resolve(rq ? rq.result : undefined); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
   });
 }
-const key = (si, i) => si + ':' + i;
+const key = (si, i) => 't:' + SONGS[si].title + ':' + i;
 async function dbPut(si, i, take) {
   try { await dbRun('readwrite', s => s.put({ blob: take.blob, offset: take.offset, nudge: take.nudge, gain: take.gain }, key(si, i))); }
   catch (e) { state.dbOk = false; status('This take could not be saved to the device, so export this song before you leave the page.'); }
@@ -750,7 +599,7 @@ async function dbPut(si, i, take) {
 async function dbDel(si, i) { try { await dbRun('readwrite', s => s.delete(key(si, i))); } catch (e) {} }
 async function dbGet(si, i) { try { return await dbRun('readonly', s => s.get(key(si, i))); } catch (e) { return null; } }
 async function dbCounts() {
-  try { const keys = await dbRun('readonly', s => s.getAllKeys()); state.counts = SONGS.map(() => 0); keys.forEach(k => { const si = Number(String(k).split(':')[0]); if (state.counts[si] != null) state.counts[si]++; }); }
+  try { const keys = await dbRun('readonly', s => s.getAllKeys()); state.counts = SONGS.map(() => 0); keys.forEach(k => { const m = /^t:(.*):\d$/.exec(String(k)); const si = m ? SONGS.findIndex(x => x.title === m[1]) : -1; if (si >= 0) state.counts[si]++; }); }
   catch (e) { state.dbOk = false; }
 }
 
@@ -774,7 +623,7 @@ for (let i = 0; i < N; i++) {
     <div class="meta">
       <div class="line"><input type="text" class="who" aria-label="Who sings box ${i + 1}"><input type="text" class="role" aria-label="Part name for box ${i + 1}"></div>
       <textarea class="prompt" aria-label="What to sing in box ${i + 1}"></textarea>
-      <div class="btns"><button type="button" class="rec">Record</button><button type="button" class="solo" disabled>Play</button><button type="button" class="del" disabled>Delete</button></div>
+      <div class="btns"><button type="button" class="hear">Hear it</button><button type="button" class="rec">Record</button><button type="button" class="solo" disabled>Play</button><button type="button" class="del" disabled>Delete</button></div>
       <div class="tune">
         <span>Timing <input type="range" class="nudge" min="-300" max="300" step="5" value="0"><output>0 ms</output></span>
         <span>Volume <input type="range" class="gain" min="0" max="150" step="5" value="100"></span>
@@ -783,7 +632,7 @@ for (let i = 0; i < N; i++) {
   $('grid').appendChild(el);
   const c = { el, take: el.querySelector('video.take'), live: el.querySelector('video.live'), badge: el.querySelector('.badge'),
     who: el.querySelector('.who'), role: el.querySelector('.role'), prompt: el.querySelector('.prompt'),
-    rec: el.querySelector('.rec'), solo: el.querySelector('.solo'), del: el.querySelector('.del'),
+    rec: el.querySelector('.rec'), hear: el.querySelector('.hear'), solo: el.querySelector('.solo'), del: el.querySelector('.del'),
     nudge: el.querySelector('.nudge'), nudgeOut: el.querySelector('output'), gain: el.querySelector('.gain') };
   c.setBadge = () => { c.badge.textContent = `${i + 1} · ${c.role.value || 'Part'} · ${c.who.value}`; };
   [c.who, c.role, c.prompt].forEach(inp => inp.addEventListener('input', () => {
@@ -791,6 +640,7 @@ for (let i = 0; i < N; i++) {
     songStore(state.song).parts = cells.map(x => ({ who: x.who.value, role: x.role.value, prompt: x.prompt.value })); persist();
   }));
   c.rec.addEventListener('click', () => askReady(i));
+  c.hear.addEventListener('click', () => hear([i]));
   c.solo.addEventListener('click', () => play([i]));
   c.del.addEventListener('click', async () => { if (!confirm(`Delete the recording in box ${i + 1}?`)) return; removeTake(i); await dbDel(state.song, i); await dbCounts(); refresh(); });
   c.nudge.addEventListener('input', () => { if (state.takes[i]) state.takes[i].nudge = Number(c.nudge.value) / 1000; c.nudgeOut.textContent = c.nudge.value + ' ms'; });
@@ -827,7 +677,7 @@ async function selectSong(si) {
   try {
     stopAll();
     for (let i = 0; i < N; i++) removeTake(i);
-    state.song = si; store.last = si; persist();
+    state.song = si; store.lastTitle = SONGS[si].title; persist();
     const s = SONGS[si], ss = songStore(si);
     $('songTitle').textContent = `${si + 1}. ${s.title}${s.artist ? ' · ' + s.artist : ''}`;
     $('songInfo').textContent = [s.section, s.year ? 'Released ' + s.year : ''].filter(Boolean).join(' · ');
@@ -854,6 +704,7 @@ function audio() {
     state.ac = new AC();
     state.master = state.ac.createGain(); state.master.connect(state.ac.destination);
     state.clickBus = state.ac.createGain(); state.clickBus.gain.value = 0.5; state.clickBus.connect(state.ac.destination);
+    state.guideBus = state.ac.createGain(); state.guideBus.gain.value = 0.9; state.guideBus.connect(state.ac.destination);
   }
   if (state.ac.state !== 'running') state.ac.resume();
   return state.ac;
@@ -948,7 +799,7 @@ function refresh() {
     const t = state.takes[i];
     c.el.classList.toggle('has-take', !!t);
     c.rec.textContent = t ? 'Re-record' : 'Record';
-    c.rec.disabled = state.busy; c.solo.disabled = state.busy || !t; c.del.disabled = state.busy || !t;
+    c.rec.disabled = state.busy; c.hear.disabled = state.busy || !guideOf(state.song, i); c.solo.disabled = state.busy || !t; c.del.disabled = state.busy || !t;
     if (!t) { c.nudge.value = 0; c.nudgeOut.textContent = '0 ms'; c.gain.value = 100; }
   });
   [...$('songs').children].forEach((b, si) => {
@@ -956,6 +807,7 @@ function refresh() {
     b.querySelector('.c').textContent = state.counts[si] + '/' + N;
     b.setAttribute('aria-label', `Song ${si + 1}: ${SONGS[si].title}, ${state.counts[si]} of ${N} boxes recorded`);
   });
+  $('hearBand').disabled = state.busy || !GUIDES[SONGS[state.song].title]; $('readyHear').textContent = state.busy ? 'Stop' : 'Hear it first'; $('readyGo').disabled = state.busy;
   $('playAll').disabled = state.busy || !have; $('export').disabled = state.busy || !have; $('stop').disabled = !state.busy;
   ['bpm', 'len', 'countIn', 'tap', 'resetParts'].forEach(k => { $(k).disabled = state.busy; });
 }
@@ -972,12 +824,15 @@ function askReady(i) {
   const others = recorded().filter(k => k !== i).length;
   $('readyTips').textContent = `Headphones on. You get a ${cfg.countIn}-beat count-in, then ${cfg.len} seconds at ${cfg.bpm} BPM. ` + (others ? `You will hear the ${others} box${others > 1 ? 'es' : ''} already recorded.` : 'This is the first box, so you will only hear the click.');
   $('readySay').style.display = 'speechSynthesis' in window ? '' : 'none';
+  $('readyHear').style.display = guideOf(state.song, i) ? '' : 'none';
   $('ready').classList.add('on');
 }
 function closeReady() { $('ready').classList.remove('on'); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
 $('readyCancel').addEventListener('click', closeReady);
 $('readySay').addEventListener('click', () => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(`${cells[readyBox].who.value}. ${cells[readyBox].role.value}. ${cells[readyBox].prompt.value}`); u.rate = 0.95; speechSynthesis.speak(u); });
-$('readyGo').addEventListener('click', () => { audio(); closeReady(); record(readyBox); });
+$('readyGo').addEventListener('click', () => { if (state.busy) return; audio(); closeReady(); record(readyBox); });
+$('readyHear').addEventListener('click', () => { if (state.busy) { state.cancel = true; return; } hear([readyBox]); });
+$('readyCancel').addEventListener('click', () => { state.cancel = true; });
 
 /* ---------- record one box ---------- */
 async function record(i) {
@@ -1007,6 +862,7 @@ async function record(i) {
     for (let b = 0; b < count; b++) click(t0 + b * beat, b % 4 === 0);
     if ($('click').checked) for (let b = 0; b * beat < dur; b++) click(down + b * beat, b % 4 === 0);
     startTakes(recorded().filter(k => k !== i), down, dur, false);
+    if ($('guideOn').checked) scheduleGuide(si, i, down, dur);
 
     $('cueRole').textContent = `${c.who.value} · ${c.role.value}`;
     $('cuePrompt').textContent = c.prompt.value;
@@ -1042,6 +898,124 @@ async function record(i) {
     c.el.classList.remove('recording'); c.live.srcObject = null;
     state.busy = false; refresh();
   }
+}
+
+
+/* ---------- guide synth: plays each part so it can be copied by ear ---------- */
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const DRUMS = ['kick', 'snare', 'hat', 'openhat', 'clap', 'crash', 'stomp', 'shaker', 'bell', 'snap', 'roar', 'riser'];
+function freq(n) {
+  const m = /^([A-G])(#|b)?([1-6])$/.exec(n); if (!m) return 0;
+  const midi = SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (Number(m[3]) + 1) * 12;
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+function beatsOf(str) { const m = /^(\d+(?:\.\d+)?)(?:\/(\d+))?$/.exec(str); return m ? (m[2] ? Number(m[1]) / Number(m[2]) : Number(m[1])) : 0; }
+const layerCache = {};
+function parseLayer(str) {
+  if (!layerCache[str]) layerCache[str] = String(str).trim().split(/\s+/).map(tok => { const k = tok.lastIndexOf(':'); return { sounds: tok.slice(0, k) === '-' ? [] : tok.slice(0, k).split('+'), beats: beatsOf(tok.slice(k + 1)) }; }).filter(t => t.beats > 0);
+  return layerCache[str];
+}
+let noiseBuf = null;
+function noiseSrc() {
+  const ac = state.ac;
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1; }
+  const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true; return src;
+}
+function shape(param, at, attack, peak, dur, release) {
+  const hold = Math.max(attack, dur - release);
+  param.setValueAtTime(0.0001, at); param.linearRampToValueAtTime(peak, at + attack); param.setValueAtTime(peak, at + hold); param.linearRampToValueAtTime(0.0001, at + Math.max(dur, hold + 0.01));
+}
+function decay(param, at, peak, dur) { param.setValueAtTime(peak, at); param.exponentialRampToValueAtTime(0.0001, at + dur); }
+function run(src, at, dur) { src.start(at); src.stop(at + dur + 0.05); state.live.push(src); }
+function osc(type, f, at, dur, peak, o) {
+  o = o || {};
+  const ac = state.ac, src = ac.createOscillator(), g = ac.createGain();
+  src.type = type; src.frequency.setValueAtTime(f, at); if (o.detune) src.detune.value = o.detune;
+  if (o.vibrato) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5.2; lg.gain.setValueAtTime(0, at); lg.gain.linearRampToValueAtTime(f * 0.007, at + 0.25); l.connect(lg); lg.connect(src.frequency); run(l, at, dur); }
+  if (o.pluck) decay(g.gain, at, peak, Math.min(dur, o.pluck)); else shape(g.gain, at, o.attack || 0.02, peak, dur, o.release || 0.05);
+  let node = src;
+  if (o.lowpass) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lowpass; node.connect(fl); node = fl; }
+  node.connect(g); g.connect(state.guideBus); run(src, at, dur);
+}
+function hit(at, dur, peak, type, f, q, o) {
+  o = o || {};
+  const ac = state.ac, src = noiseSrc(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  fl.type = type; fl.frequency.setValueAtTime(f, at); fl.Q.value = q || 0.7;
+  if (o.sweepTo) fl.frequency.exponentialRampToValueAtTime(o.sweepTo, at + dur);
+  if (o.sustain) shape(g.gain, at, o.attack || 0.1, peak, dur, 0.15); else if (o.swell) { g.gain.setValueAtTime(0.02, at); g.gain.linearRampToValueAtTime(peak, at + dur); } else decay(g.gain, at, peak, dur);
+  src.connect(fl); fl.connect(g); g.connect(state.guideBus); run(src, at, dur);
+}
+function thump(at, from, to, dur, peak) {
+  const ac = state.ac, src = ac.createOscillator(), g = ac.createGain();
+  src.frequency.setValueAtTime(from, at); src.frequency.exponentialRampToValueAtTime(to, at + dur * 0.6);
+  decay(g.gain, at, peak, dur); src.connect(g); g.connect(state.guideBus); run(src, at, dur);
+}
+function drum(name, at, dur) {
+  switch (name) {
+    case 'kick': thump(at, 150, 45, 0.22, 1); break;
+    case 'stomp': thump(at, 110, 36, 0.32, 1); hit(at, 0.12, 0.35, 'lowpass', 300, 0.7); break;
+    case 'snare': hit(at, 0.17, 0.7, 'bandpass', 1900, 0.8); osc('triangle', 190, at, 0.08, 0.4, { pluck: 0.08 }); break;
+    case 'clap': [0, 0.012, 0.026].forEach(d => hit(at + d, 0.03, 0.6, 'bandpass', 1300, 1.2)); hit(at + 0.03, 0.13, 0.55, 'bandpass', 1300, 1.2); break;
+    case 'hat': hit(at, 0.05, 0.3, 'highpass', 7000, 0.7); break;
+    case 'openhat': hit(at, 0.26, 0.3, 'highpass', 6500, 0.7); break;
+    case 'shaker': hit(at, 0.08, 0.18, 'highpass', 5000, 0.7); break;
+    case 'crash': hit(at, 1.0, 0.4, 'highpass', 4000, 0.7); break;
+    case 'bell': hit(at, 0.13, 0.5, 'bandpass', 6500, 6); osc('sine', 4200, at, 0.07, 0.12, { pluck: 0.07 }); break;
+    case 'snap': hit(at, 0.035, 0.7, 'bandpass', 2500, 3); break;
+    case 'roar': hit(at, dur, 0.3, 'bandpass', 750, 0.5, { sustain: true }); break;
+    case 'riser': hit(at, dur, 0.4, 'bandpass', 300, 1.5, { sweepTo: 6000, swell: true }); break;
+  }
+}
+function pitched(voice, f, at, dur) {
+  switch (voice) {
+    case 'bass': osc('sawtooth', f, at, dur, 0.32, { lowpass: 340, attack: 0.012 }); osc('sine', f, at, dur, 0.5, { attack: 0.012 }); break;
+    case 'pad': osc('sawtooth', f, at, dur, 0.1, { lowpass: 1100, attack: 0.14, release: 0.18, detune: -7 }); osc('sawtooth', f, at, dur, 0.1, { lowpass: 1100, attack: 0.14, release: 0.18, detune: 7 }); break;
+    case 'pluck': osc('triangle', f, at, dur, 0.45, { pluck: 0.4 }); osc('square', f, at, dur, 0.1, { pluck: 0.18, lowpass: 2400 }); break;
+    case 'synth': osc('sawtooth', f, at, dur, 0.2, { lowpass: 2600, attack: 0.008, release: 0.03 }); break;
+    case 'organ': osc('sine', f, at, dur, 0.26); osc('sine', f * 2, at, dur, 0.1); osc('sine', f * 3, at, dur, 0.05); break;
+    default: osc('triangle', f, at, dur, 0.42, { lowpass: 1500, attack: 0.04, release: 0.07, vibrato: dur > 0.3 }); osc('sine', f, at, dur, 0.2, { attack: 0.04, release: 0.07 });
+  }
+}
+/* Play box i's guide part from `start` for `dur` seconds, looping its pattern. Returns false when the song has no guide. */
+function scheduleGuide(si, i, start, dur) {
+  const g = guideOf(si, i), sg = GUIDES[SONGS[si].title];
+  if (!g || !g.seq) return false;
+  const beat = 60 / cfg.bpm, total = dur / beat;
+  g.seq.forEach(layer => {
+    const toks = parseLayer(layer); if (!toks.length) return;
+    let t = 0, guard = 0;
+    while (t < total - 1e-6 && guard++ < 4000) {
+      for (const tok of toks) {
+        if (t >= total - 1e-6) break;
+        let pos = t;
+        if (sg.swing && Math.abs((t % 1) - 0.5) < 1e-3) pos = t + 1 / 6;
+        const at = start + pos * beat, len = Math.max(0.03, Math.min(tok.beats - (pos - t), total - pos) * beat);
+        tok.sounds.forEach(snd => { if (DRUMS.indexOf(snd) >= 0) drum(snd, at, len); else { const f = freq(snd); if (f) pitched(g.voice, f, at, len); } });
+        t += tok.beats;
+      }
+    }
+  });
+  return true;
+}
+async function hear(indices) {
+  indices = indices.filter(i => guideOf(state.song, i));
+  if (state.busy || !indices.length) return;
+  state.busy = true; state.cancel = false; refresh();
+  try {
+    const ac = audio(), beat = 60 / cfg.bpm, dur = cfg.len, count = indices.length === 1 ? 4 : 0;
+    const t0 = ac.currentTime + 0.25, down = t0 + count * beat;
+    for (let b = 0; b < count; b++) click(t0 + b * beat, b === 0);
+    indices.forEach(i => scheduleGuide(state.song, i, down, dur));
+    if (indices.length === 1) {
+      const c = cells[indices[0]];
+      $('cueRole').textContent = `Listen · ${c.who.value} · ${c.role.value}`; $('cuePrompt').textContent = c.prompt.value; $('cue').classList.add('on');
+      const draw = () => { const now = ac.currentTime; $('cueCount').textContent = now < down ? Math.max(1, Math.ceil((down - now) / beat)) : '♪'; $('cueBar').style.width = Math.max(0, Math.min(100, ((now - down) / dur) * 100)) + '%'; state.raf = requestAnimationFrame(draw); };
+      draw();
+    }
+    status(indices.length === 1 ? 'Playing the guide for this box. Listen, then copy it.' : 'Playing all six guide parts together.');
+    await until(down + dur + 0.1);
+    status('Ready.');
+  } finally { stopAll(); state.busy = false; refresh(); }
 }
 
 /* ---------- play ---------- */
@@ -1126,7 +1100,7 @@ async function exportVideo() {
     $('exportTitle').textContent = 'Video ready';
     $('exportMsg').textContent = `${name} · ${(blob.size / 1048576).toFixed(1)} MB` + (ext === 'webm' ? ' · This browser made a WebM file, which PowerPoint cannot play. Export in Chrome on a computer or Safari on an iPhone for MP4.' : ' · MP4, ready to drop into a slide.');
     $('exportBtns').style.display = 'flex';
-    if (!canShare) $('dlLink').click();
+    if (!(canShare && navigator.maxTouchPoints > 0)) $('dlLink').click();   // phones get the share sheet, computers get a download
     status(`Exported ${name}.`);
   } catch (err) {
     stopAll(); $('exporting').classList.remove('on');
@@ -1139,10 +1113,13 @@ async function exportVideo() {
 $('shareBtn').addEventListener('click', async () => { try { await navigator.share({ files: [state.lastFile.file] }); } catch (e) {} });
 $('exportClose').addEventListener('click', () => $('exporting').classList.remove('on'));
 $('playAll').addEventListener('click', () => play(recorded()));
+$('hearBand').addEventListener('click', () => hear([0, 1, 2, 3, 4, 5]));
+if (store.guideOn != null) $('guideOn').checked = !!store.guideOn;
+$('guideOn').addEventListener('change', () => { store.guideOn = $('guideOn').checked; persist(); });
 $('export').addEventListener('click', exportVideo);
 $('stop').addEventListener('click', () => { state.cancel = true; });
 
-(async () => { await dbCounts(); await selectSong(Math.min(SONGS.length - 1, Math.max(0, Number(store.last) || 0))); })();
+(async () => { await dbCounts(); await selectSong(Math.max(0, SONGS.findIndex(x => x.title === store.lastTitle))); })();
 </script>
 </body>
 </html>
